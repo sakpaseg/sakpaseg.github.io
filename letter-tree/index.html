@@ -41,7 +41,7 @@ html,body{margin:0;height:100%;background:#cfccc4;overflow:hidden}
 .ob{display:block;width:56px;padding:0;margin:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
 .ob:focus-visible{outline:2px solid #1E1C1A;outline-offset:2px;border-radius:8px}
 #count{left:22px;top:24px;color:#3A3632;pointer-events:none}
-#hangBtn{right:16px;top:16px;min-height:46px;padding:0 16px;border:1.8px solid #1E1C1A;border-radius:26px 22px 24px 23px;background:rgba(217,178,74,.5);box-shadow:0 0 0 3px #fff;font-weight:700;color:#1E1C1A;cursor:pointer;touch-action:manipulation}
+#hangBtn{right:12px;top:0;padding:0;border:0;background:none;color:#1E1C1A;cursor:pointer;touch-action:manipulation;transform-origin:46px 0;animation:tagSway 3s steps(36) infinite alternate}#hangBtn svg{display:block;width:6.2em;height:auto;overflow:visible}#hangBtn:hover .tagBody{transform:translateY(2px)}#hangBtn:focus-visible{outline:2px solid #1E1C1A;outline-offset:4px;border-radius:6px}@keyframes tagSway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}@media (prefers-reduced-motion:reduce){#hangBtn{animation:none}}#count{display:none}
 #hint{left:12px;right:12px;bottom:26px;text-align:center;color:#3A3632;pointer-events:none;transition:opacity .3s}
 .overlay{position:absolute;inset:0;display:none}
 .roll{position:relative;z-index:2;height:26px;margin:0 -14px;background:#EFEAE0;border:1.8px solid #1E1C1A;border-radius:13px;box-shadow:0 0 0 4px #fff}
@@ -84,7 +84,7 @@ html,body{margin:0;height:100%;background:#cfccc4;overflow:hidden}
 </div></div></div>
 <div id="snowFront" class="abs" style="inset:0;pointer-events:none" aria-hidden="true"></div>
 <div id="count" class="abs hand"></div>
-<button id="hangBtn" class="abs hand" type="button">hang yours +</button>
+<button id="hangBtn" class="abs hand" type="button" aria-label="hang yours"><svg viewBox="0 0 170 90" aria-hidden="true"><g filter="url(#boilX)"><path d="M36 48 C33 32 40 14 46 -2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M36 48 C33 32 40 14 46 -2" fill="none" stroke="#1E1C1A" stroke-width="1.6" stroke-linecap="round"/><g class="tagBody"><path d="M18 52 L38 30 L160 30 L160 74 L38 74 Z" fill="#FFFDF8" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M22 55 L41 34 L163 34 L163 77 L41 77 Z" fill="#D9B24A" fill-opacity=".55"/><path d="M41 30 L160 30 L160 74 L38 74 L18 52 L34 34" fill="none" stroke="#1E1C1A" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="36" cy="52" r="4.2" fill="#FFFDF8" stroke="#1E1C1A" stroke-width="1.4"/><text x="100" y="60" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="27" fill="#1E1C1A">hang yours</text></g></g></svg></button>
 <div id="hint" class="abs hand">tap an ornament to read a letter</div>
 
 <div id="letterOv" class="overlay" style="cursor:pointer">
