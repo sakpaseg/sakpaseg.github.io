@@ -28,7 +28,7 @@
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
   canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
   .ui{position:fixed;font-family:'Silkscreen',ui-monospace,monospace;color:#a7d4b8;font-size:13px;letter-spacing:1px;transition:opacity .6s ease;pointer-events:none;text-shadow:0 1px 0 #000}
-  #hint{left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);animation:pulse 2.2s ease-in-out infinite;white-space:nowrap}
+  #hint{left:50%;top:62%;transform:translate(-50%,0);animation:pulse 2.2s ease-in-out infinite;white-space:nowrap}
   #help{left:50%;top:max(22px,env(safe-area-inset-top));transform:translateX(-50%);opacity:0;white-space:nowrap}
   #home{left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;background:rgba(4,10,12,.65);border:2px solid #5a9a8e;color:#d8f2e2;padding:8px 12px;cursor:pointer;opacity:0;visibility:hidden;min-height:40px}
   #home.on{opacity:1;visibility:visible}
@@ -48,17 +48,20 @@
 // Steer it with the mouse or a finger, tap the water for a ripple wave, press home to send it back to the tank.
 const KOIPLAY = (function () {
   const TAU = Math.PI * 2;
-  const V = 13, KLEN = 14;
+  const V = 21, KLEN = 14;      // swim speed (units/s): about 1.5 body lengths a second
+  const BEAT = 2.1;             // tail beats per second while gliding
   const TANK_C = [-30, 0, 8], TANK_H = [13, 9.5, 7.5], TANK_W = 4;
   const LEAP = 0.6;              // seconds from tap to splash
   const WORLD_DUR = 7;           // seconds in each world
+  const TRAIL_LIFE = 1.8;
+  const TAP_LIFE = 3.2;          // how long a tap's ripple rings keep travelling        // how long the fin and tail streams last
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const G = ['#030b0a', '#081a16', '#0e2820', '#16392b', '#214d36', '#326645', '#4e8556', '#7fae6c', '#bcd892', '#e3f1b8'].map(hex);
   const T = ['#020a0d', '#061820', '#0b2730', '#123842', '#1d4e56', '#2f6a6c', '#5a9a8e', '#a7d4b8', '#d8f2e2'].map(hex);
   const S = ['#0c2442', '#143a66', '#1d5590', '#2c72b4', '#4a92d0', '#78b4e4', '#b2d6f2'].map(hex);
   const CL = ['#5f78a0', '#8aa2c6', '#b8cbe4', '#e2ecf8', '#ffffff'].map(hex);
   const KW = ['#4c5464', '#9d9ca0', '#e6e2da', '#ffffff'].map(hex);
-  const KO = ['#5e1a12', '#b2381c', '#f05a2a', '#ff9a62'].map(hex);
+  const KO = ['#5a0f0a', '#a8200f', '#ea3a1c', '#ff7448'].map(hex);       // bold red-orange (option B)
   const KF = ['#6e4a40', '#c48a70', '#f2b896', '#ffe0cc'].map(hex);
   const OUT = hex('#070a18');
   const FOAM = [hex('#e8fbf4'), hex('#ffffff'), hex('#f4ffe8')];          // water, sky, lily
@@ -101,8 +104,6 @@ const KOIPLAY = (function () {
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const LIGHT = norm([-0.45, -0.55, 0.75]);
-
-
   // ---------- koi SDF ----------
   function koiRad(s) {
     const sc = Math.min(Math.max(s, 0), 0.8);
@@ -135,13 +136,11 @@ const KOIPLAY = (function () {
     else {
       const s = o.s;
       if (Math.abs(s - 0.06) < 0.03 && Math.abs(Math.abs(o.ly) - 0.075) < 0.03 && o.lz > -0.01) return OUT;
-      const orange = s < 0.17 || Math.hypot((s - 0.38) / 0.12, (o.ly - 0.03) / 0.1) < 1 || Math.hypot((s - 0.6) / 0.08, (o.ly + 0.04) / 0.08) < 1;
+      const orange = s < 0.21 || Math.hypot((s - 0.4) / 0.17, (o.ly - 0.02) / 0.13) < 1 || Math.hypot((s - 0.64) / 0.1, (o.ly + 0.03) / 0.1) < 1;
       pal = (orange && o.lz > -0.05) ? KO : KW;
     }
     return pal[Math.max(0, Math.min(3, Math.floor(lv * 3.2 + (bayer(px, py) - 0.5) * 0.9)))];
   }
-
-
   // ---------- the ripple wave (used for every transition) ----------
   // d: distance from the wave's centre, r: how far the front has travelled, band: width of the swell
   function rippleWave(d, r, band) {
@@ -157,15 +156,14 @@ const KOIPLAY = (function () {
     if (rw.wave > 0.7 && hash(Math.floor(X * 2) + Math.floor(t * 10), Math.floor(Y * 2)) < (rw.wave - 0.7) * 2.6) col = foam;   // foam breaking on the crest
     return col;
   }
-
-
   // surface: [height, colour] ; flowing downstream (+X)
   function surface(w, X, Y, t, px, py) {
     if (w === 1) {                                     // day sky: soft blue below, puffy clouds with relief
-      const f = fbm((X - t * 4) / 16, Y / 11);
+      X += 1.2 * Math.sin(Y * 0.09 + t * 0.6); Y += 0.8 * Math.sin(X * 0.07 - t * 0.5);   // clouds billow as they drift
+      const f = fbm((X - t * 4) / 16, Y / 11) + 0.05 * Math.sin(t * 0.8 + X * 0.05 + Y * 0.04);
       if (f > 0.5) {
         const h = (f - 0.5) * 6;
-        const fs = fbm((X - t * 4 + 1.2) / 16, (Y - 1.2) / 11);
+        const fs = fbm((X - t * 4 + 1.2) / 16, (Y - 1.2) / 11) + 0.05 * Math.sin(t * 0.8 + (X + 1.2) * 0.05 + (Y - 1.2) * 0.04);
         const lit = clamp01(0.55 + (f - fs) * 9);
         return [h, ramp(CL, 0.3 + 0.7 * lit + 0.2 * (f - 0.5), px, py)];
       }
@@ -179,9 +177,11 @@ const KOIPLAY = (function () {
     let col = ramp(base, 0.22 + 0.16 * rip + 0.12 * fbm(X / 25, Y / 18), px, py);
     if (glint) col = base[w === 2 ? 7 : 7];
     if (w === 2) {                                     // lily pads with relief and a few flowers
-      const c = vor(X, Y, 12, 18);
-      const r = 3.2 + 2.4 * c.id;
-      const ang = Math.atan2(c.oy, c.ox);
+      // pads drift slowly downstream, bob and turn a little on their own
+      const PX = X - t * 1.6 + 0.6 * Math.sin(t * 0.9 + Y * 0.2), PY = Y + 0.6 * Math.cos(t * 0.7 + X * 0.15);
+      const c = vor(PX, PY, 12, 18);
+      const r = (3.2 + 2.4 * c.id) * (1 + 0.05 * Math.sin(t * 1.4 + c.id * 40));
+      const ang = Math.atan2(c.oy, c.ox) + 0.35 * Math.sin(t * 0.6 + c.id * 25);
       const notch = Math.abs(((ang - c.id * 20) % TAU + TAU) % TAU - Math.PI) < 0.33;
       if (c.id > 0.25 && c.d1 < r && !notch) {
         if (c.id > 0.8 && c.d1 < 1.5) return [1, c.d1 < 0.7 ? hex('#ffe08a') : hex('#e98bb0')];
@@ -192,8 +192,6 @@ const KOIPLAY = (function () {
     }
     return [rip * 0.3, col];
   }
-
-
 
   // ---------------- state ----------------
   const ST = {
@@ -209,6 +207,8 @@ const KOIPLAY = (function () {
     parts: [],                   // sparkles: {x,y,z,vx,vy,vz,life,age,col}
     speckClock: 0,
     cam: null,
+    swishPh: 0,                  // tail-beat phase, advanced by speed so the tail matches the pace
+    trail: [], trailClock: 0,    // recent fin and tail tip positions for the streams
     homeAt: null, fadeIn: 1,
   };
   const tankKoi = tt => [TANK_C[0] - 1 + 5 * Math.cos(tt * 0.8), 2.5 * Math.sin(tt * 0.8), TANK_C[2] - 2.6 + 0.5 * Math.sin(tt * 1.7)];
@@ -245,11 +245,11 @@ const KOIPLAY = (function () {
   function followCam(dt) {
     const k = ST.koi;
     if (!ST.cam) ST.cam = { x: k.x + 10, y: k.y, yaw: k.h + 0.87 };
-    const c = ST.cam, f = 1 - Math.exp(-dt * 1.4);
-    c.x += (k.x + Math.cos(k.h) * 9 - c.x) * f; c.y += (k.y + Math.sin(k.h) * 9 - c.y) * f;
+    const c = ST.cam, f = 1 - Math.exp(-dt * 2.4);
+    c.x += (k.x + Math.cos(k.h) * 11 - c.x) * f; c.y += (k.y + Math.sin(k.h) * 11 - c.y) * f;
     let want = k.h + 0.87 + 0.25 * Math.sin(ST.clock * 0.18);           // slow drift in the angle
     let dy = ((want - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
-    c.yaw += dy * (1 - Math.exp(-dt * 0.8));
+    c.yaw += dy * (1 - Math.exp(-dt * 1.1));
     const pitch = (44 + 6 * Math.sin(ST.clock * 0.23)) * Math.PI / 180;
     const dist = 70 + 6 * Math.sin(ST.clock * 0.15 + 1);
     const fh = [Math.cos(c.yaw), Math.sin(c.yaw)];
@@ -336,7 +336,7 @@ const KOIPLAY = (function () {
       if (ST.steer && ST.clock - ST.steerAt < 2.5) want = Math.atan2(ST.steer[1] - k.y, ST.steer[0] - k.x);
       else { ST.autoH += dt * 0.05 * Math.sin(ST.clock * 0.13); want = ST.autoH + 0.55 * Math.sin(ST.clock * 0.4) + 0.25 * Math.sin(ST.clock * 1.1); }
       let dh = ((want - k.h + Math.PI) % TAU + TAU) % TAU - Math.PI;
-      const turn = Math.max(-1.6, Math.min(1.6, dh * 2.2));
+      const turn = Math.max(-2, Math.min(2, dh * 2.4));
       k.turn += (turn - k.turn) * (1 - Math.exp(-dt * 4));
       k.h += k.turn * dt;
       const sp = ST.mode === 'home' ? V * (1 - ss(0.3, 0.9, ST.modeT)) : V;
@@ -346,6 +346,19 @@ const KOIPLAY = (function () {
       if (since < 0.25) z = -1 + (z + 1) * ss(0, 0.25, since);
       if (ST.mode === 'home') z -= 6 * ss(0, 0.75, ST.modeT);
       k.z = z;
+      ST.swishPh += dt * TAU * BEAT * (0.35 + 0.65 * sp / V);
+      // remember where the fin tips and the tail tip were, so the streams can trail behind
+      ST.trailClock += dt;
+      if (since > 0.2 && sp > 0.5 && ST.trailClock > 1 / 40) {
+        ST.trailClock = 0;
+        const c = Math.cos(k.h), s = Math.sin(k.h), rx = s, ry = -c;          // right-hand side of the koi
+        const sw = 0.09 * Math.sin(TAU * 0.9 * 1.06 - ST.swishPh) * Math.pow(1.06, 1.5) * KLEN;
+        const fin = 3.4, fs = 0.3 * KLEN, ts = 1.04 * KLEN;
+        ST.trail.push({ t: ST.clock,
+          L: [k.x - c * fs - rx * fin, k.y - s * fs - ry * fin], R: [k.x - c * fs + rx * fin, k.y - s * fs + ry * fin],
+          C: [k.x - c * ts, k.y - s * ts], sw, n: [rx, ry] });
+      }
+      while (ST.trail.length && ST.clock - ST.trail[0].t > TRAIL_LIFE) ST.trail.shift();
       // the next world rolls in on a ripple wave from the koi
       if (ST.mode === 'glide' && ST.clock >= ST.nextSwitch) {
         const to = (ST.world + 1) % 3;
@@ -366,13 +379,13 @@ const KOIPLAY = (function () {
     }
     for (const p of ST.parts) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 30 * dt; }
     ST.parts = ST.parts.filter(p => p.age < p.life && p.z > -0.1);
-    ST.taps = ST.taps.filter(q => ST.clock - q.t < 2.4);
+    ST.taps = ST.taps.filter(q => ST.clock - q.t < TAP_LIFE);
     // home: the koi dives under, fade out, back to the tank
     if (ST.mode === 'home' && ST.modeT > 1.6) reset();
   }
   function reset() {
     ST.mode = 'tank'; ST.modeT = 0; ST.glideStarted = false; ST.cam = null; ST.events = []; ST.parts = []; ST.taps = [];
-    ST.koi = { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0 }; ST.fadeIn = 0; ST.diveAt = null;
+    ST.koi = { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0 }; ST.fadeIn = 0; ST.diveAt = null; ST.trail = [];
   }
 
   // ---------------- input ----------------
@@ -409,6 +422,69 @@ const KOIPLAY = (function () {
   }
   function goHome() { if (ST.mode === 'glide') { ST.mode = 'home'; ST.modeT = 0; ST.homeSpot = [ST.koi.x + Math.cos(ST.koi.h) * 3, ST.koi.y + Math.sin(ST.koi.h) * 3]; } }
 
+  // ---------------- fin and tail streams ----------------
+  // Each pectoral fin leaves a line of foam that peels outward, and the tail tip leaves a
+  // snaking wave whose swing grows as it falls behind. Wavelets travel along every stream.
+  const streamTint = [hex('#ffd2b0'), hex('#fff0d8'), hex('#fff1b8')];   // warm koi glow just behind the fins
+  function stamp(I, A, W, H, x, y, r, v, warm) {
+    const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(W - 1, Math.ceil(x + r)), y0 = Math.max(0, Math.floor(y - r)), y1 = Math.min(H - 1, Math.ceil(y + r));
+    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      const j = yy * W + xx, e = v * (1 - 0.5 * d / r);
+      if (e > I[j]) { I[j] = e; A[j] = warm; }
+    }
+  }
+  function troughs(I, W, H, x, y, r, v) {
+    for (const s of [-1, 1]) {
+      const xx = Math.round(x + s * (r + 1)), yy = Math.round(y);
+      if (xx >= 0 && yy >= 0 && xx < W && yy < H && I[yy * W + xx] === 0) I[yy * W + xx] = -0.5 * v;
+    }
+  }
+  function drawStreams(c, W, H, I, A) {
+    const tr = ST.trail, now = ST.clock;
+    const pt = (smp, which) => {
+      const a = now - smp.t, k = a / TRAIL_LIFE;
+      if (which === 2) {                                   // tail: swing grows with age
+        const g = 1.6 + 2.2 * k, L = smp.sw * g;
+        return [smp.C[0] + smp.n[0] * L, smp.C[1] + smp.n[1] * L, a];
+      }
+      const out = (which === 0 ? -1 : 1) * (2.6 * a + 0.6 * Math.sin(a * 7 + now * 3));   // fins: peel outward
+      const P = which === 0 ? smp.L : smp.R;
+      return [P[0] + smp.n[0] * out, P[1] + smp.n[1] * out, a];
+    };
+    for (let which = 0; which < 3; which++) {
+      let prev = null, arc = 0;
+      for (let j = tr.length - 1; j >= 0; j--) {
+        const p = pt(tr[j], which), s = toScreen(c, [p[0], p[1], 0], W, H);
+        if (s[2] <= 0) { prev = null; continue; }
+        if (prev) {
+          const seg = Math.hypot(s[0] - prev[0], s[1] - prev[1]), n = Math.max(1, Math.ceil(seg * 2));
+          for (let q = 0; q < n; q++) {
+            const u = q / n, x = prev[0] + (s[0] - prev[0]) * u, y = prev[1] + (s[1] - prev[1]) * u, a = prev[2] + (p[2] - prev[2]) * u;
+            const k = a / TRAIL_LIFE, len = arc + seg * u;
+            const wavelet = 0.55 + 0.45 * Math.sin(len * 0.9 - now * 12);
+            const v = Math.pow(1 - k, 1.3) * wavelet * (which === 2 ? 1 : 0.85);
+            const r = (which === 2 ? 0.9 : 0.7) + 1.6 * k;
+            if (v > 0.03) { stamp(I, A, W, H, x, y, r, v, Math.max(0, 1 - k * 4)); if (k > 0.15) troughs(I, W, H, x, y, r, v); }
+          }
+          arc += seg;
+        }
+        prev = [s[0], s[1], p[2]];
+      }
+    }
+  }
+  // where to put the "tap the tank" label: just under the tank, in canvas pixels
+  function tankAnchor() {
+    if (!lastCam) return null;
+    let x0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c2 of [-1, 1]) {
+      const p = toScreen(lastCam, [TANK_C[0] + a * TANK_H[0], TANK_C[1] + b * TANK_H[1], TANK_C[2] + c2 * TANK_H[2]], lastW, lastH);
+      x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
+    }
+    return [(x0 + x1) / 2, y1];
+  }
+
   // ---------------- render ----------------
   function render(dt, W, H, out) {
     N = Math.min(W, H) / 2;
@@ -416,7 +492,7 @@ const KOIPLAY = (function () {
     const c = camera(dt);
     lastCam = c; lastW = W; lastH = H;
     const kf = koiFrame();
-    const swish = ST.clock * TAU * (ST.mode === 'leap' && ST.modeT < LEAP ? 1.5 : 2.6);
+    const swish = ST.glideStarted ? ST.swishPh : ST.clock * TAU * (ST.mode === 'leap' ? 1.5 : 1.2);
     const kc = [kf.K[0] - kf.f[0] * KLEN * 0.45, kf.K[1] - kf.f[1] * KLEN * 0.45, kf.K[2] - kf.f[2] * KLEN * 0.45];
     const kR = KLEN * 0.85;
     const since = ST.diveAt == null ? -1 : ST.clock - ST.diveAt;
@@ -431,6 +507,9 @@ const KOIPLAY = (function () {
     const fh = Math.atan2(kf.f[1], kf.f[0]);
     const speed = ST.mode === 'home' ? 1 - ss(0.2, 0.7, ST.modeT) : 1;
     const koiOn = ST.mode !== 'home' || ST.modeT < 1.2;
+
+    const streamI = new Float32Array(W * H), streamA = new Float32Array(W * H);
+    if (ST.trail.length > 1 && ST.mode !== 'tank') drawStreams(c, W, H, streamI, streamA);
 
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const i = py * W + px;
@@ -451,13 +530,36 @@ const KOIPLAY = (function () {
           // ripples from the visitor's taps bend the surface too
           let tapW = null;
           for (const q of ST.taps) {
-            const d = Math.hypot(P[0] - q.X, P[1] - q.Y), age = ST.clock - q.t;
-            const rw = rippleWave(d, 30 * age * (1 + ss(0.6, 1.6, age)), 20);
-            if (rw.env > 0.03) { X += 3.5 * rw.wave * (P[0] - q.X) / (d || 1); Y += 3.5 * rw.wave * (P[1] - q.Y) / (d || 1); rw.env *= 1 - age / 2.4; rw.wave *= 1 - age / 2.4; tapW = rw; }
+            const d = Math.hypot(P[0] - q.X, P[1] - q.Y), age = ST.clock - q.t, life = 1 - age / TAP_LIFE;
+            const rw = rippleWave(d, 26 * age * (1 + 0.8 * ss(0.5, 1.8, age)), 26);
+            if (rw.env > 0.03) { const A = 7 * life; X += A * rw.wave * (P[0] - q.X) / (d || 1); Y += A * rw.wave * (P[1] - q.Y) / (d || 1); rw.env *= life; rw.wave *= life; tapW = rw; }
+          }
+          // a slow swell so nothing on the surface ever sits perfectly still
+          X += 0.7 * Math.sin(0.11 * P[0] + 0.07 * P[1] - ST.clock * 1.3); Y += 0.7 * Math.cos(0.09 * P[0] - 0.12 * P[1] - ST.clock * 1.1);
+          // the koi's bow wave and wake push the surface (pads, clouds, flowers) aside and set it rocking
+          let kdx = 0, kdy = 0, kal = 0, kac = 0;
+          if (since > 0.15 && koiOn) {
+            kdx = P[0] - kf.K[0]; kdy = P[1] - kf.K[1];
+            kal = kdx * Math.cos(fh) + kdy * Math.sin(fh); kac = -kdx * Math.sin(fh) + kdy * Math.cos(fh);
+            const bk = -kal;
+            if (bk > -8 && bk < KLEN * 3.4) {
+              const sg = kac < 0 ? -1 : 1, nx = -Math.sin(fh) * sg, ny = Math.cos(fh) * sg;
+              const arm = Math.abs(kac) - (1.8 + 0.42 * Math.max(bk, 0));
+              const fadeK = (1 - Math.max(bk, 0) / (KLEN * 3.4)) * speed;
+              let A = 2.6 * Math.exp(-((arm / 3) ** 2)) * Math.sin(bk * 0.9 - ST.clock * 24 - Math.abs(kac) * 0.4) * fadeK;   // travelling V-wave
+              A += 3.2 * Math.exp(-((kac / 5) ** 2)) * Math.exp(-(((bk - KLEN * 0.35) / (KLEN * 0.8)) ** 2)) * speed;               // pushed aside by the body
+              X -= nx * A; Y -= ny * A;
+            }
           }
           const bw = worldColour(X, Y, px, py); w = bw[1];
           col = shadeWave(bw[0], fw, FOAM[0], P[0], P[1], ST.clock, px, py);
           if (tapW) col = shadeWave(col, tapW, FOAM[w], P[0], P[1], ST.clock, px, py);
+          const si = streamI[i];
+          if (si > 0.02) {
+            const sc = mix(FOAM[w], streamTint[w], streamA[i]);
+            const b = bayer(px, py);
+            if (b < si) col = mix(col, sc, 0.9); else if (b < si * 1.7) col = mix(col, sc, 0.4);
+          } else if (si < -0.02 && bayer(px, py) < -si) col = mix(col, [0, 0, 0], 0.28);       // the trough beside each stream
           // water around the koi: bow waves, churn on the sides, wake
           if (since > 0.15) {
             const dx = P[0] - kf.K[0], dy = P[1] - kf.K[1];
@@ -465,7 +567,7 @@ const KOIPLAY = (function () {
             const back = -al, foam = FOAM[w];
             if (back > -2 && back < KLEN * 3.2 && speed > 0.05) {
               const arm = Math.abs(Math.abs(ac) - (1.6 + 0.42 * Math.max(back, 0)));
-              const crest = Math.sin(back * 0.9 - ST.clock * 16) > 0.2;
+              const crest = Math.sin(back * 0.9 - ST.clock * 24) > 0.2;
               const fadeW = (1 - back / (KLEN * 3.2)) * speed;
               if (arm < 0.7 && crest && hash(Math.floor(P[0] * 2), Math.floor(P[1] * 2)) < fadeW) col = foam;
               else if (arm < 1.4 && hash(Math.floor(P[0] * 2) + 5, Math.floor(P[1] * 2)) < fadeW * 0.5) col = mix(col, foam, 0.45);
@@ -584,7 +686,7 @@ const KOIPLAY = (function () {
       out[o] = Math.max(0, Math.min(255, col[0] * fade)) | 0; out[o + 1] = Math.max(0, Math.min(255, col[1] * fade)) | 0; out[o + 2] = Math.max(0, Math.min(255, col[2] * fade)) | 0; out[o + 3] = 255;
     }
   }
-  return { render, tapTank, tapWater, steerTo, goHome, mode: () => ST.mode, tankHit: (x, y) => tankHit(x, y) };
+  return { render, tapTank, tapWater, steerTo, goHome, mode: () => ST.mode, tankHit: (x, y) => tankHit(x, y), tankAnchor };
 })();
 if (typeof module !== 'undefined') module.exports = KOIPLAY;
 
@@ -629,6 +731,15 @@ if (typeof module !== 'undefined') module.exports = KOIPLAY;
     KOIPLAY.render(dt, W, H, img.data);
     ctx.putImageData(img, 0, 0);
     const m = KOIPLAY.mode();
+    if (m === 'tank') {                               // keep the label sitting right under the tank
+      const a = KOIPLAY.tankAnchor();
+      if (a) {
+        const r = cv.getBoundingClientRect();
+        const x = r.left + a[0] / W * r.width, y = r.top + a[1] / H * r.height + 12;
+        hint.style.left = Math.max(70, Math.min(innerWidth - 70, x)) + 'px';
+        hint.style.top = Math.min(innerHeight - 40, y) + 'px';
+      }
+    }
     if (m !== wasMode) {
       if (m === 'glide') { home.classList.add('on'); if (!helpShown) { helpShown = true; help.style.opacity = 1; setTimeout(() => help.style.opacity = 0, 4500); } }
       if (m === 'home') home.classList.remove('on');
