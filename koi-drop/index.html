@@ -201,7 +201,7 @@ const KOIPLAY = (function () {
     modeT: 0,                    // seconds since the current mode began
     leapFrom: null,
     koi: { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0 },
-    steer: null, steerAt: -99, autoH: 0,
+    steer: null, steerAt: -99, autoH: 0, held: false, lockH: 0, wakeStyle: 'A',
     events: [],                  // world changes: {t, from, to, X, Y}
     world: 0, nextSwitch: 0,
     taps: [],                    // tap ripples: {X, Y, t}
@@ -243,12 +243,12 @@ const KOIPLAY = (function () {
   }
 
   // ---------------- camera ----------------
-  const SIDE = { pos: [TANK_C[0] + 2, TANK_C[1] - 60, TANK_C[2] + 3], tgt: [TANK_C[0] + 3, 0, TANK_C[2] - 1] };
+  const SIDE = { pos: [TANK_C[0], TANK_C[1] - 60, TANK_C[2] + 4], tgt: [TANK_C[0], TANK_C[1], TANK_C[2]] };   // tank dead centre
   function followCam(dt) {
     const k = ST.koi;
     if (!ST.cam) ST.cam = { x: k.x + 10, y: k.y, yaw: k.h + 0.87 };
-    const c = ST.cam, f = 1 - Math.exp(-dt * 2.4);
-    c.x += (k.x + Math.cos(k.h) * 11 - c.x) * f; c.y += (k.y + Math.sin(k.h) * 11 - c.y) * f;
+    const c = ST.cam, f = 1 - Math.exp(-dt * 3.5);
+    c.x += (k.x - Math.cos(k.h) * 3 - c.x) * f; c.y += (k.y - Math.sin(k.h) * 3 - c.y) * f;   // keep the koi's body in the middle of the screen
     let want = k.h + 0.87 + 0.25 * Math.sin(ST.clock * 0.18);           // slow drift in the angle
     let dy = ((want - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
     c.yaw += dy * (1 - Math.exp(-dt * 1.1));
@@ -327,7 +327,7 @@ const KOIPLAY = (function () {
     if (ST.mode === 'leap' && ST.modeT >= LEAP && ST.koi.swum === 0 && !ST.glideStarted) {
       ST.glideStarted = true;
       ST.koi = { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0.0001 };
-      ST.diveAt = ST.clock; ST.autoH = 0;
+      ST.diveAt = ST.clock; ST.autoH = 0; ST.lockH = 0; ST.held = false; ST.steer = null;
       ST.events = []; ST.world = 0; ST.nextSwitch = ST.clock + WORLD_DUR;
     }
     if (ST.mode === 'leap' && ST.modeT > 1.5) { ST.mode = 'glide'; ST.modeT = 0; }
@@ -335,11 +335,15 @@ const KOIPLAY = (function () {
       const k = ST.koi;
       // steering: toward the pointer if it moved recently, otherwise a lazy downstream wander
       let want;
-      if (ST.steer && ST.clock - ST.steerAt < 2.5) want = Math.atan2(ST.steer[1] - k.y, ST.steer[0] - k.x);
-      else { ST.autoH += dt * 0.05 * Math.sin(ST.clock * 0.13); want = ST.autoH + 0.55 * Math.sin(ST.clock * 0.4) + 0.25 * Math.sin(ST.clock * 1.1); }
+      // steering: straight to the thumb (or mouse) while it's down; let go and it keeps swimming the way it was pointed
+      const active = ST.steer && (ST.held || ST.clock - ST.steerAt < 1.2);
+      const dist = active ? Math.hypot(ST.steer[0] - k.x, ST.steer[1] - k.y) : 0;
+      if (active && dist > 4) { want = Math.atan2(ST.steer[1] - k.y, ST.steer[0] - k.x); ST.lockH = want; }
+      else if (active) want = k.h;                                   // already under the thumb: hold the line, no spinning
+      else want = ST.lockH + 0.08 * Math.sin(ST.clock * 0.8);       // calm, straight swim with a gentle sway
       let dh = ((want - k.h + Math.PI) % TAU + TAU) % TAU - Math.PI;
-      const turn = Math.max(-2, Math.min(2, dh * 2.4));
-      k.turn += (turn - k.turn) * (1 - Math.exp(-dt * 4));
+      const turn = Math.max(-3.4, Math.min(3.4, dh * 4));
+      k.turn += (turn - k.turn) * (1 - Math.exp(-dt * 8));
       k.h += k.turn * dt;
       const sp = ST.mode === 'home' ? V * (1 - ss(0.3, 0.9, ST.modeT)) : V;
       k.x += Math.cos(k.h) * sp * dt; k.y += Math.sin(k.h) * sp * dt; k.swum += sp * dt;
@@ -435,10 +439,11 @@ const KOIPLAY = (function () {
     ST.leapFrom = koiFrame().K; ST.mode = 'leap'; ST.modeT = 0; ST.cam = null;
     return true;
   }
-  function steerTo(sx, sy) {
+  function steerEnd() { ST.held = false; if (ST.steer) ST.steerAt = ST.clock - 1.2; }
+  function steerTo(sx, sy, held) {
     if (!lastCam || (ST.mode !== 'glide' && ST.mode !== 'leap')) return;
     const P = toPlane(lastCam, sx, sy, lastW, lastH);
-    if (P) { ST.steer = P; ST.steerAt = ST.clock; }
+    if (P) { ST.steer = P; ST.steerAt = ST.clock; ST.held = !!held; }
   }
   function tapWater(sx, sy) {
     if (!lastCam || ST.mode !== 'glide') return;
@@ -554,6 +559,46 @@ const KOIPLAY = (function () {
     return [(x0 + x1) / 2, y1];
   }
 
+  // ---------------- the water around the koi: three styles to compare ----------------
+  // back: distance behind the nose, ac: distance to the side (both in world units)
+  function wakeShade(col, w, back, ac, px, py, speed, P) {
+    const t = ST.clock, aac = Math.abs(ac);
+    const light = mix(FOAM[w], WAKE[w][2], 0.25), dark = [0, 0, 0];
+    const bodyHalf = back < 0 ? 0 : back < KLEN * 0.9 ? koiRad(back / KLEN) : 0.3;
+    const fadeW = (1 - Math.max(back, 0) / (KLEN * 3.2)) * speed;
+    const sh = (c, v) => v > 0 ? mix(c, light, Math.min(0.85, v)) : mix(c, dark, Math.min(0.35, -v * 0.6));
+    if (ST.wakeStyle === 'A') {
+      // A · smooth V: two clean crest lines peel off the nose; each crest has a light top and a dark trough behind it
+      if (back < -0.5) return col;
+      const armD = aac - (0.6 + 0.36 * back);
+      const env = Math.exp(-((armD / 1.4) ** 2)) * fadeW * ss(-0.5, 1.5, back);
+      const ph = Math.sin(back * 0.85 - t * 18 + armD * 0.9);
+      let v = env * (ph > 0.35 ? 0.9 : ph < -0.5 ? -0.8 : 0.15 * ph);
+      // faint curved wavelets between the arms, like a real boat wake
+      if (armD < -0.5 && back > KLEN * 0.6) { const tw = Math.sin((back + aac * aac * 0.04) * 0.75 - t * 12); v += (tw > 0.8 ? 0.35 : tw < -0.85 ? -0.4 : 0) * fadeW * (1 - ss(-6, -0.5, armD) * 0) * Math.min(1, (back - KLEN * 0.6) / 6); }
+      return sh(col, v);
+    }
+    if (ST.wakeStyle === 'B') {
+      // B · body ripples: rings that hug the koi's outline, then roll off the tail as curved arcs
+      let d;
+      if (back < 0) d = Math.hypot(back, ac) - 0.6;                                   // around the nose
+      else if (back < KLEN * 0.95) d = aac - bodyHalf;                                // along the sides
+      else d = Math.hypot(back - KLEN * 0.95, ac) * 0.85;                            // arcs spreading behind the tail
+      if (d < 0 || d > 6.5) return col;
+      const env = (1 - d / 6.5) ** 1.5 * speed * (back > KLEN * 0.95 ? Math.max(0, 1 - (back - KLEN * 0.95) / (KLEN * 1.6)) : 1);
+      const ph = Math.sin(d * 1.7 - t * 9 + back * 0.15);
+      return sh(col, env * (ph > 0.45 ? 0.85 : ph < -0.55 ? -0.75 : 0));
+    }
+    // C · foam collar: white water wraps the head and sides and breaks into lacy foam down the V
+    const armD = aac - (0.9 + 0.38 * Math.max(back, 0));
+    const collar = back > -1.2 && back < KLEN * 0.9 ? Math.exp(-(((aac - bodyHalf - 0.5) / 0.7) ** 2)) * (back < 0 ? Math.exp(-((back / 0.8) ** 2)) * 0 + Math.exp(-(((Math.hypot(back, ac) - 0.9) / 0.6) ** 2)) : 1) : 0;
+    const lace = vnoise(P[0] * 1.3 - t * 3, P[1] * 1.3 + t * 2);
+    const vEnv = Math.exp(-((armD / 1.1) ** 2)) * fadeW * ss(-0.5, 1.5, back);
+    const f = Math.max(collar * speed * 0.95, vEnv * (lace > 0.45 ? 1 : 0.25));
+    if (f < 0.05) return col;
+    return bayer(px, py) < f * 1.3 ? mix(col, FOAM[w], Math.min(0.92, 0.35 + f * 0.6)) : col;
+  }
+
   // ---------------- render ----------------
   function render(dt, W, H, out) {
     N = Math.min(W, H) / 2;
@@ -613,12 +658,12 @@ const KOIPLAY = (function () {
             kdx = P[0] - kf.K[0]; kdy = P[1] - kf.K[1];
             kal = kdx * Math.cos(fh) + kdy * Math.sin(fh); kac = -kdx * Math.sin(fh) + kdy * Math.cos(fh);
             const bk = -kal;
-            if (bk > -8 && bk < KLEN * 3.4) {
+            if (bk > -1 && bk < KLEN * 3.4) {
               const sg = kac < 0 ? -1 : 1, nx = -Math.sin(fh) * sg, ny = Math.cos(fh) * sg;
               const arm = Math.abs(kac) - (1.8 + 0.42 * Math.max(bk, 0));
               const fadeK = (1 - Math.max(bk, 0) / (KLEN * 3.4)) * speed;
-              let A = 2.6 * Math.exp(-((arm / 3) ** 2)) * Math.sin(bk * 0.9 - ST.clock * 24 - Math.abs(kac) * 0.4) * fadeK;   // travelling V-wave
-              A += 3.2 * Math.exp(-((kac / 5) ** 2)) * Math.exp(-(((bk - KLEN * 0.35) / (KLEN * 0.8)) ** 2)) * speed;               // pushed aside by the body
+              let A = 1.6 * Math.exp(-((arm / 2.4) ** 2)) * Math.sin(bk * 0.9 - ST.clock * 18 - Math.abs(kac) * 0.4) * fadeK * ss(-1, 2, bk);   // travelling V-wave, starting at the nose
+              A += 1.4 * Math.exp(-(((Math.abs(kac) - 3) / 2.5) ** 2)) * Math.exp(-(((bk - KLEN * 0.4) / (KLEN * 0.5)) ** 2)) * speed;   // gently pushed aside beside the body
               X -= nx * A; Y -= ny * A;
             }
           }
@@ -637,24 +682,34 @@ const KOIPLAY = (function () {
             const dx = P[0] - kf.K[0], dy = P[1] - kf.K[1];
             const al = dx * Math.cos(fh) + dy * Math.sin(fh), ac = -dx * Math.sin(fh) + dy * Math.cos(fh);
             const back = -al, foam = mix(WAKE[w][Math.floor(hash(Math.floor(P[0] * 2) + 7, Math.floor(P[1] * 2) + Math.floor(ST.clock * 6)) * 5)], FOAM[w], 0.35);   // foam in many shades, not flat white
-            if (back > -2 && back < KLEN * 3.2 && speed > 0.05) {
-              const arm = Math.abs(Math.abs(ac) - (1.6 + 0.42 * Math.max(back, 0)));
-              // smooth bands instead of flickering specks: the V-wave rolls back in soft crests
-              const fadeW = (1 - Math.max(back, 0) / (KLEN * 3.2)) * speed;
-              const crestV = 0.5 + 0.5 * Math.sin(back * 0.9 - ST.clock * 24 - Math.abs(ac) * 0.3);
-              let fI = Math.exp(-((arm / 0.9) ** 2)) * fadeW * (0.25 + 0.6 * crestV);
-              const bodyHalf = back < KLEN * 0.9 ? koiRad(back / KLEN) + 0.6 : 1.2;
-              if (back > 0 && back < KLEN * 1.6) fI += Math.exp(-(((Math.abs(ac) - bodyHalf) / 0.8) ** 2)) * 0.6 * speed * (1 - back / (KLEN * 1.6)) * (0.7 + 0.3 * Math.sin(back * 1.3 - ST.clock * 10));
-              if (back > KLEN * 0.9 && back < KLEN * 2.8) fI += Math.exp(-((ac / 1.4) ** 2)) * 0.35 * fadeW * Math.sin(Math.PI * (back - KLEN * 0.9) / (KLEN * 1.9));
-              if (fI > 0.01) col = mix(col, glow(w, Math.min(1, fI), 0), Math.min(1, fI * 1.4));
-            }
+            if (back > -3 && back < KLEN * 3.2 && speed > 0.05) col = wakeShade(col, w, back, ac, px, py, speed, P);
             if (ST.mode === 'home' && ST.modeT > 0.3) {          // rings where it slipped under
               const U = ST.homeSpot, r = Math.hypot(P[0] - U[0], P[1] - U[1]), a2 = ST.modeT - 0.3;
               for (let k = 0; k < 3; k++) { const R = 3 + 14 * a2 - k * 4; if (R > 0 && Math.abs(r - R) < 0.6 + 0.2 * k && hash(px + k, py) < (1 - a2 / 1.3) * 0.9) col = mix(col, foam, 0.75 - 0.2 * k); }
             }
-            const sx = dx + 1.5, sy = dy + 2;
-            const sal = sx * Math.cos(fh) + sy * Math.sin(fh), sac = -sx * Math.sin(fh) + sy * Math.cos(fh);
-            if (koiOn && ((sal + KLEN * 0.4) / (KLEN * 0.55)) ** 2 + (sac / (KLEN * 0.14)) ** 2 < 1) col = mix(col, [0, 0, 0], 0.35 * speed);
+            // soft shadow right under the body (nudged away from the camera so it reads as depth, never in front of the nose)
+            if (koiOn) {
+              const fx2 = c.F[0], fy2 = c.F[1], fl = Math.hypot(fx2, fy2) || 1;
+              const sx = dx - fx2 / fl * 1.2, sy = dy - fy2 / fl * 1.2;
+              const sal = sx * Math.cos(fh) + sy * Math.sin(fh), sac = -sx * Math.sin(fh) + sy * Math.cos(fh);
+              const sb = -sal / KLEN;
+              if (sb > -0.02 && sb < 1.0) {
+                const half = Math.max(0.35, koiRad(Math.min(sb, 0.8)) * 1.25);
+                const q = 1 - (sac / half) ** 2;
+                if (q > 0) { const a3 = 0.34 * speed * Math.min(1, q * 1.6) * ss(-0.02, 0.08, sb) * (1 - ss(0.8, 1.0, sb)); if (bayer(px, py) < a3 * 2.2) col = mix(col, [0, 0, 0], Math.min(0.42, a3 + 0.12)); }
+              }
+            }
+          }
+          // ripple marker under the thumb while steering
+          if (ST.steer && (ST.held || ST.clock - ST.steerAt < 1.2) && ST.mode === 'glide') {
+            const r = Math.hypot(P[0] - ST.steer[0], P[1] - ST.steer[1]);
+            if (r < 7) {
+              for (let q = 0; q < 2; q++) {
+                const ph = (ST.clock * 1.1 + q * 0.5) % 1, R = 0.8 + ph * 5.5;
+                if (Math.abs(r - R) < 0.32 + 0.1 * ph) col = mix(col, FOAM[w], 0.85 * (1 - ph));
+              }
+              if (r < 0.6) col = mix(col, FOAM[w], 0.7);
+            }
           }
           sCol = col;
         }
@@ -759,7 +814,7 @@ const KOIPLAY = (function () {
       out[o] = Math.max(0, Math.min(255, col[0] * fade)) | 0; out[o + 1] = Math.max(0, Math.min(255, col[1] * fade)) | 0; out[o + 2] = Math.max(0, Math.min(255, col[2] * fade)) | 0; out[o + 3] = 255;
     }
   }
-  return { render, tapTank, tapWater, steerTo, goHome, mode: () => ST.mode, tankHit: (x, y) => tankHit(x, y), tankAnchor };
+  return { render, tapTank, tapWater, steerTo, steerEnd, setWake: s => { ST.wakeStyle = s; }, goHome, mode: () => ST.mode, tankHit: (x, y) => tankHit(x, y), tankAnchor };
 })();
 if (typeof module !== 'undefined') module.exports = KOIPLAY;
 
@@ -779,12 +834,12 @@ if (typeof module !== 'undefined') module.exports = KOIPLAY;
   addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 200)); if (window.visualViewport) visualViewport.addEventListener('resize', size); size();
   const toCanvas = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   let down = null, helpShown = false;
-  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; if (e.pointerType !== 'mouse') KOIPLAY.steerTo(...toCanvas(e)); });
+  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; if (e.pointerType !== 'mouse') KOIPLAY.steerTo(...toCanvas(e), true); });
   cv.addEventListener('pointermove', e => {
     const [x, y] = toCanvas(e);
     if (KOIPLAY.mode() === 'tank') cv.style.cursor = KOIPLAY.tankHit(x, y) ? 'pointer' : 'default';
     else cv.style.cursor = 'crosshair';
-    if (e.pointerType === 'mouse' || down) KOIPLAY.steerTo(x, y);
+    if (e.pointerType === 'mouse' || down) KOIPLAY.steerTo(x, y, !!down && e.pointerType !== 'mouse');
   });
   const up = e => {
     if (!down) return;
@@ -794,7 +849,7 @@ if (typeof module !== 'undefined') module.exports = KOIPLAY;
     if (KOIPLAY.mode() === 'tank') { if (KOIPLAY.tapTank(x, y)) hint.classList.add('off'); return; }
     if (moved < 10 && dur < 350) KOIPLAY.tapWater(x, y);
   };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; });
+  cv.addEventListener('pointerup', e => { KOIPLAY.steerEnd(); up(e); }); cv.addEventListener('pointercancel', () => { down = null; KOIPLAY.steerEnd(); });
   home.addEventListener('click', () => KOIPLAY.goHome());
   addEventListener('keydown', e => { if (e.key === 'Escape') KOIPLAY.goHome(); });
   let last = performance.now(), wasMode = 'tank';
