@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Koi Drop</title>
 <meta name="description" content="Tap the tank. A pixel koi leaps out and swims forever through water, sky and lily pads. Steer it, and tap the water.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%230B1E24'/%3E%3Crect x='1' y='5' width='2' height='2' fill='%23fff'/%3E%3Crect x='1' y='9' width='2' height='2' fill='%23fff'/%3E%3Crect x='3' y='6' width='2' height='4' fill='%23fff'/%3E%3Crect x='5' y='5' width='7' height='6' fill='%23fff'/%3E%3Crect x='12' y='6' width='2' height='4' fill='%23fff'/%3E%3Crect x='6' y='5' width='3' height='3' fill='%23E8562A'/%3E%3Crect x='9' y='8' width='2' height='3' fill='%23E8562A'/%3E%3Crect x='12' y='7' width='1' height='1' fill='%23111'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%230B1E24'/%3E%3Crect x='1' y='5' width='2' height='2' fill='%23fff'/%3E%3Crect x='1' y='9' width='2' height='2' fill='%23fff'/%3E%3Crect x='3' y='6' width='2' height='4' fill='%23fff'/%3E%3Crect x='5' y='5' width='7' height='6' fill='%23fff'/%3E%3Crect x='12' y='6' width='2' height='4' fill='%23fff'/%3E%3Crect x='6' y='5' width='3' height='3' fill='%23FF6A14'/%3E%3Crect x='9' y='8' width='2' height='3' fill='%23FF6A14'/%3E%3Crect x='12' y='7' width='1' height='1' fill='%23111'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakpaseg.github.io/koi-drop/">
 <meta property="og:title" content="Koi Drop">
@@ -61,8 +61,8 @@ const KOIPLAY = (function () {
   const S = ['#0c2442', '#143a66', '#1d5590', '#2c72b4', '#4a92d0', '#78b4e4', '#b2d6f2'].map(hex);
   const CL = ['#5f78a0', '#8aa2c6', '#b8cbe4', '#e2ecf8', '#ffffff'].map(hex);
   const KW = ['#4c5464', '#9d9ca0', '#e6e2da', '#ffffff'].map(hex);
-  const KO = ['#5a0f0a', '#a8200f', '#ea3a1c', '#ff7448'].map(hex);       // bold red-orange (option B)
-  const KF = ['#6e4a40', '#c48a70', '#f2b896', '#ffe0cc'].map(hex);
+  const KO = ['#6a2408', '#c2420e', '#ff6a14', '#ffb04a'].map(hex);       // solid orange (option C)
+  const KF = ['#6e5020', '#c49a3a', '#f2cf6a', '#fff0b0'].map(hex);       // gold fins (option C)
   const OUT = hex('#070a18');
   const FOAM = [hex('#e8fbf4'), hex('#ffffff'), hex('#f4ffe8')];          // water, sky, lily
   const SPECK = [[hex('#fff6c8'), hex('#bff8ff'), hex('#ffffff')], [hex('#fff3b0'), hex('#ffffff'), hex('#ffe08a')], [hex('#f4ff9a'), hex('#fff6c8'), hex('#d6ffb0')]];
@@ -136,7 +136,7 @@ const KOIPLAY = (function () {
     else {
       const s = o.s;
       if (Math.abs(s - 0.06) < 0.03 && Math.abs(Math.abs(o.ly) - 0.075) < 0.03 && o.lz > -0.01) return OUT;
-      const orange = s < 0.21 || Math.hypot((s - 0.4) / 0.17, (o.ly - 0.02) / 0.13) < 1 || Math.hypot((s - 0.64) / 0.1, (o.ly + 0.03) / 0.1) < 1;
+      const orange = s < 0.78;                     // solid orange over the whole back
       pal = (orange && o.lz > -0.05) ? KO : KW;
     }
     return pal[Math.max(0, Math.min(3, Math.floor(lv * 3.2 + (bayer(px, py) - 0.5) * 0.9)))];
