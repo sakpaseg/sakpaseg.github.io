@@ -2,43 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Koi Drop</title>
-<meta name="description" content="An 8-second pixel-art loop: a koi leaps from a fish tank and swims through water, sky and lily pads.">
+<meta name="description" content="Tap the tank. A pixel koi leaps out and swims forever through water, sky and lily pads. Steer it, and tap the water.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%230B1E24'/%3E%3Crect x='1' y='5' width='2' height='2' fill='%23fff'/%3E%3Crect x='1' y='9' width='2' height='2' fill='%23fff'/%3E%3Crect x='3' y='6' width='2' height='4' fill='%23fff'/%3E%3Crect x='5' y='5' width='7' height='6' fill='%23fff'/%3E%3Crect x='12' y='6' width='2' height='4' fill='%23fff'/%3E%3Crect x='6' y='5' width='3' height='3' fill='%23E8562A'/%3E%3Crect x='9' y='8' width='2' height='3' fill='%23E8562A'/%3E%3Crect x='12' y='7' width='1' height='1' fill='%23111'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakpaseg.github.io/koi-drop/">
 <meta property="og:title" content="Koi Drop">
-<meta property="og:description" content="An 8-second pixel-art loop: a koi leaps from a fish tank and swims through water, sky and lily pads.">
+<meta property="og:description" content="Tap the tank. A pixel koi leaps out and swims forever through water, sky and lily pads. Steer it, and tap the water.">
 <meta property="og:image" content="https://sakpaseg.github.io/koi-drop/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Pixel-art koi swimming through water, sky and lily pads">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Koi Drop">
-<meta name="twitter:description" content="An 8-second pixel-art loop: a koi leaps from a fish tank and swims through water, sky and lily pads.">
+<meta name="twitter:description" content="Tap the tank. A pixel koi leaps out and swims forever through water, sky and lily pads. Steer it, and tap the water.">
 <meta name="twitter:image" content="https://sakpaseg.github.io/koi-drop/preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden}
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  html,body{margin:0;height:100%;height:100dvh;width:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+  .ui{position:fixed;font-family:'Silkscreen',ui-monospace,monospace;color:#a7d4b8;font-size:13px;letter-spacing:1px;transition:opacity .6s ease;pointer-events:none;text-shadow:0 1px 0 #000}
+  #hint{left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);animation:pulse 2.2s ease-in-out infinite;white-space:nowrap}
+  #help{left:50%;top:max(22px,env(safe-area-inset-top));transform:translateX(-50%);opacity:0;white-space:nowrap}
+  #home{left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;background:rgba(4,10,12,.65);border:2px solid #5a9a8e;color:#d8f2e2;padding:8px 12px;cursor:pointer;opacity:0;visibility:hidden;min-height:40px}
+  #home.on{opacity:1;visibility:visible}
+  #hint.off{animation:none;opacity:0}
+  #home:hover,#home:focus-visible{border-color:#d8f2e2;outline:none}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#hint{animation:none;opacity:.8}}
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="c"></canvas></div>
+<div id="wrap"><canvas id="c" aria-label="Koi Drop: tap the fish tank to set the koi free"></canvas></div>
+<div id="hint" class="ui">tap the tank</div>
+<div id="help" class="ui">move to steer &middot; tap the water</div>
+<button id="home" class="ui" type="button" aria-label="Send the koi back to the tank">&larr; back to the tank</button>
 <script>
-// Koi Drop v8 — Ani's pixel style and motion, G's world.
-// Glass tank -> koi leaps (camera swings overhead) -> splash, water fills the frame -> water -> day sky with clouds
-// -> lily pads; the koi comes to rest among the pads, the camera rises away, fade to black. 8s.
-const KOI = (function () {
-  const L = 8, TAU = Math.PI * 2;
-  const V = 13;                                  // swim speed downstream
-  const KLEN = 14;
-  const LEAP_A = 0.5, DIVE_T = 1.1, SKY_T = 3.5, LILY_T = 5.5, REST_T = 99, FADE_T = 7.5;
-  const UNDER_T = 6.75;                        // the koi dives under among the lily pads
-  const TANK_C = [-30, 0, 8], TANK_H = [12, 6.5, 7.5], TANK_W = 4;
-  const SPREAD = 70;                             // how fast a new world spreads out from the koi
-
+// Koi Drop — interactive. Tap the tank: the koi leaps out and swims forever through water, sky and lily pads.
+// Steer it with the mouse or a finger, tap the water for a ripple wave, press home to send it back to the tank.
+const KOIPLAY = (function () {
+  const TAU = Math.PI * 2;
+  const V = 13, KLEN = 14;
+  const TANK_C = [-30, 0, 8], TANK_H = [13, 9.5, 7.5], TANK_W = 4;
+  const LEAP = 0.6;              // seconds from tap to splash
+  const WORLD_DUR = 7;           // seconds in each world
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const G = ['#030b0a', '#081a16', '#0e2820', '#16392b', '#214d36', '#326645', '#4e8556', '#7fae6c', '#bcd892', '#e3f1b8'].map(hex);
   const T = ['#020a0d', '#061820', '#0b2730', '#123842', '#1d4e56', '#2f6a6c', '#5a9a8e', '#a7d4b8', '#d8f2e2'].map(hex);
@@ -89,39 +102,6 @@ const KOI = (function () {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const LIGHT = norm([-0.45, -0.55, 0.75]);
 
-  // ---------- koi path: in the tank, the leap, then downstream; slows and rests among the lily pads ----------
-  const dist = t => {                     // distance swum downstream since the dive (eases to a stop)
-    const s = t - DIVE_T;
-    if (t < REST_T) return V * s;
-    const a = Math.min(t, FADE_T + 1) - REST_T, T2 = 1.0;
-    return V * (REST_T - DIVE_T) + V * (a < T2 ? a - a * a / (2 * T2) : T2 / 2);
-  };
-  function koiP(t) {
-    if (t < LEAP_A) return [TANK_C[0] + 3 + 10 * t, 0.4 * Math.sin(t * 7), TANK_C[2] - 2.6 + 0.4 * Math.sin(t * 5)];
-    if (t < DIVE_T) {
-      const a = (t - LEAP_A) / (DIVE_T - LEAP_A);
-      const p0 = [TANK_C[0] + 8, 0, TANK_C[2] + TANK_W - 0.5], p1 = [0, 0, -1];
-      return [p0[0] + (p1[0] - p0[0]) * a, 0, p0[2] + (p1[2] - p0[2]) * a + 13 * Math.sin(Math.PI * a)];
-    }
-    const x = dist(t), s = t - DIVE_T;
-    const calm = 1 - ss(REST_T, REST_T + 0.8, t);
-    const y = 4 * Math.sin(x / 13) + 1.5 * Math.sin(x / 5.3);                // gentle downstream curves
-    let z = -0.35 + calm * 0.45 * Math.sin(TAU * s / 1.6) - 0.3 * (1 - calm);   // rides the surface, dips now and then
-    z -= 6 * ss(UNDER_T, UNDER_T + 0.75, t);                                      // goes under and disappears
-    return [x, y, t < DIVE_T + 0.25 ? -1 + (z + 1) * ss(DIVE_T, DIVE_T + 0.25, t) : z];
-  }
-  function koiFrame(t) {
-    const e = 0.03, K = koiP(t), a = koiP(t - e), b = koiP(t + e);
-    let v = [(b[0] - a[0]) / (2 * e), (b[1] - a[1]) / (2 * e), (b[2] - a[2]) / (2 * e)];
-    if (Math.hypot(v[0], v[1], v[2]) < 0.5) { const c = koiP(Math.min(t, REST_T) - 0.05), d2 = koiP(Math.min(t, REST_T)); v = [d2[0] - c[0], d2[1] - c[1], 0]; }
-    const f = norm(v);
-    let r = norm(cross(f, [0, 0, 1])), u = cross(r, f);
-    const acc = [(b[0] - 2 * K[0] + a[0]) / (e * e), (b[1] - 2 * K[1] + a[1]) / (e * e), 0];
-    let bank = Math.max(-0.7, Math.min(0.7, -dot(acc, r) * 0.03));
-    if (t > LEAP_A && t < DIVE_T) bank += 1.2 * Math.sin(Math.PI * (t - LEAP_A) / (DIVE_T - LEAP_A));
-    const cb = Math.cos(bank), sb = Math.sin(bank);
-    return { K, f, r: [r[0] * cb + u[0] * sb, r[1] * cb + u[1] * sb, r[2] * cb + u[2] * sb], u: [u[0] * cb - r[0] * sb, u[1] * cb - r[1] * sb, u[2] * cb - r[2] * sb] };
-  }
 
   // ---------- koi SDF ----------
   function koiRad(s) {
@@ -161,17 +141,7 @@ const KOI = (function () {
     return pal[Math.max(0, Math.min(3, Math.floor(lv * 3.2 + (bayer(px, py) - 0.5) * 0.9)))];
   }
 
-  // ---------- worlds (each fills the frame): 0 water, 1 day sky with clouds, 2 lily pads ----------
-  function worldAt(X, Y, t) {
-    let w = 0, edge = 99;
-    for (const [te, wk] of [[SKY_T, 1], [LILY_T, 2]]) {
-      if (t < te) continue;
-      const p = koiP(te), r = SPREAD * (t - te);
-      const d = Math.hypot(X - p[0], Y - p[1]) + 6 * (vnoise(X / 5, Y / 5) - 0.5);
-      if (d < r) { w = wk; edge = r - d; }
-    }
-    return [w, edge];
-  }
+
   // ---------- the ripple wave (used for every transition) ----------
   // d: distance from the wave's centre, r: how far the front has travelled, band: width of the swell
   function rippleWave(d, r, band) {
@@ -188,63 +158,6 @@ const KOI = (function () {
     return col;
   }
 
-  // ---------- transitions (four styles to compare) ----------
-  let MODE = 'B';
-  const TRANS = [[SKY_T, 0, 1], [LILY_T, 1, 2]];
-  // returns [colour, dominant world]
-  function blendWorlds(X, Y, t, px, py) {
-    let w = 0, col = null;
-    // find the current pair
-    let from = 0, to = 0, T0 = -1;
-    for (const [te, f, tw] of TRANS) if (t >= te - 0.6) { from = f; to = tw; T0 = te; }
-    if (T0 < 0) return [surface(0, X, Y, t, px, py)[1], 0];
-    const kx = koiP(T0)[0], ky = koiP(T0)[1];
-    let a, dx = 0, dy = 0, overlay = null, ok = 0;
-    if (MODE === 'A') {                 // reflection, then clearing
-      a = ss(T0 - 0.2, T0 + 1.1, t);
-      if (from === 0) {                 // water -> sky: the sky shows up as a wobbling reflection that becomes real
-        dx = 3.5 * Math.sin(Y * 0.5 + t * 6) * (1 - a); dy = 1.5 * Math.sin(X * 0.3 + t * 4) * (1 - a);
-        const sky = surface(1, X + dx, Y + dy, t, px, py)[1];
-        const water = surface(0, X, Y, t, px, py)[1];
-        const refl = mix(sky, water, 0.55 * (1 - a));
-        const pick = bayer(px, py) < a * 1.15 ? refl : (bayer(px, py) < a * 2.2 ? mix(water, sky, 0.35 * a) : water);
-        return [pick, a > 0.5 ? 1 : 0];
-      } else {                          // sky -> lily: the clouds thin and part to reveal the pads below
-        const f = fbm((X - t * 4) / 16, Y / 11);
-        const thr = 0.5 + 0.45 * a;
-        if (f > thr) return [surface(1, X, Y, t, px, py)[1], 1];
-        const lily = surface(2, X, Y, t, px, py)[1];
-        const blue = surface(1, X, Y, t, px, py)[1];
-        const k = clamp01((thr - f) / 0.12) * a;
-        return [bayer(px, py) < k ? lily : (bayer(px, py) < k + 0.25 ? mix(lily, blue, 0.5) : blue), k > 0.5 ? 2 : 1];
-      }
-    } else if (MODE === 'B') {          // a soft ripple wave rolls out from the koi, bending the world as it passes
-      const d = Math.hypot(X - kx, Y - ky), r = 48 * (t - T0) * (1 + 3 * ss(T0 + 0.9, T0 + 2, t));
-      const rw = rippleWave(d, r, 34);
-      a = rw.a;
-      const nx = (X - kx) / (d || 1), ny = (Y - ky) / (d || 1);
-      dx = nx * 5 * rw.wave; dy = ny * 5 * rw.wave;
-      const cA = surface(from, X + dx, Y + dy, t, px, py)[1], cB = surface(to, X + dx, Y + dy, t, px, py)[1];
-      return [shadeWave(bayer(px, py) < a ? cB : cA, rw, FOAM[to], X, Y, t, px, py), a > 0.5 ? to : from];
-    } else if (MODE === 'C') {          // a bank of mist rolls through and clears on the new world
-      const xf = kx - 45 + 95 * (t - T0);
-      const along = X - xf + 6 * (fbm(Y / 9, t) - 0.5);
-      a = along < 0 ? 1 : 0;
-      const m = Math.exp(-((along / 13) ** 2)) * (t > T0 - 0.5 ? 1 : 0);
-      const base = surface(a ? to : from, X, Y, t, px, py)[1];
-      const mist = fbm((X - t * 9) / 7, Y / 5);
-      const dens = m * (0.55 + 0.8 * mist);
-      const mc = to === 1 ? CL[3] : hex('#dfeedd');
-      return [bayer(px, py) < dens ? mix(mc, base, 0.25 * (1 - mist)) : base, a ? to : from];
-    } else {                            // D: the current carries the new world in from upstream, in streaks
-      const xb = kx - 55 + 70 * (t - T0);
-      const edge = X + 7 * Math.sin(Y * 0.16 + t * 2) + 10 * (fbm(X / 20, Y / 9) - 0.5) - xb;
-      const streak = vnoise(X * 0.06 - t * 1.5, Y * 1.1);
-      a = clamp01(0.5 - edge / 28 + (streak - 0.5) * 0.9);
-      const cA = surface(from, X, Y, t, px, py)[1], cB = surface(to, X - 4 * (1 - a) * a, Y, t, px, py)[1];
-      return [bayer(px, py) < a ? cB : cA, a > 0.5 ? to : from];
-    }
-  }
 
   // surface: [height, colour] ; flowing downstream (+X)
   function surface(w, X, Y, t, px, py) {
@@ -280,145 +193,299 @@ const KOI = (function () {
     return [rip * 0.3, col];
   }
 
-  // ---------- camera: side-on at the tank, swings overhead, then slowly tilts and turns downstream ----------
-  function camera(t) {
-    const kp = koiP(Math.max(t, DIVE_T));
-    const tx = kp[0] * 0.75 + 8, ty = kp[1] * 0.6;
-    const yaw = (50 + 22 * ss(1.4, 7.6, t) + 3 * Math.sin(TAU * t / 6)) * Math.PI / 180;
-    let pitch = (44 + 6 * Math.sin(TAU * (t - 1.4) / 9)) * Math.PI / 180;
-    pitch += ss(6.9, 8, t) * 8 * Math.PI / 180;                  // the end: eases up a little
-    const dist = 78 - 12 * ss(2, 6, t) + 14 * ss(6.9, 8, t);
-    const fh = [Math.cos(yaw), Math.sin(yaw)];
-    const posA = [tx - fh[0] * dist * Math.cos(pitch), ty - fh[1] * dist * Math.cos(pitch), dist * Math.sin(pitch)];
-    const tgtA = [tx, ty, 0];
-    const posB = [TANK_C[0] + 7, TANK_C[1] - 56, TANK_C[2] + 3], tgtB = [TANK_C[0] + 8, 0, TANK_C[2] - 1];
-    const w = ss(0.55, 1.45, t);
-    const pos = [posB[0] + (posA[0] - posB[0]) * w, posB[1] + (posA[1] - posB[1]) * w, posB[2] + (posA[2] - posB[2]) * w + 25 * Math.sin(Math.PI * w)];
-    const tgt = [tgtB[0] + (tgtA[0] - tgtB[0]) * w, tgtB[1] + (tgtA[1] - tgtB[1]) * w, tgtB[2] + (tgtA[2] - tgtB[2]) * w];
+
+
+  // ---------------- state ----------------
+  const ST = {
+    mode: 'tank',                // tank | leap | glide | home
+    clock: 0,                    // seconds since page start
+    modeT: 0,                    // seconds since the current mode began
+    leapFrom: null,
+    koi: { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0 },
+    steer: null, steerAt: -99, autoH: 0,
+    events: [],                  // world changes: {t, from, to, X, Y}
+    world: 0, nextSwitch: 0,
+    taps: [],                    // tap ripples: {X, Y, t}
+    parts: [],                   // sparkles: {x,y,z,vx,vy,vz,life,age,col}
+    speckClock: 0,
+    cam: null,
+    homeAt: null, fadeIn: 1,
+  };
+  const tankKoi = tt => [TANK_C[0] - 1 + 5 * Math.cos(tt * 0.8), 2.5 * Math.sin(tt * 0.8), TANK_C[2] - 2.6 + 0.5 * Math.sin(tt * 1.7)];
+
+  function frameFrom(K, f, bank) {
+    f = norm(f);
+    let r = norm(cross(f, [0, 0, 1])), u = cross(r, f);
+    const cb = Math.cos(bank), sb = Math.sin(bank);
+    return { K, f, r: [r[0] * cb + u[0] * sb, r[1] * cb + u[1] * sb, r[2] * cb + u[2] * sb], u: [u[0] * cb - r[0] * sb, u[1] * cb - r[1] * sb, u[2] * cb - r[2] * sb] };
+  }
+  // the leap: an arc from where the koi was in the tank to the splash point (0,0)
+  function leapPos(a) {
+    const p0 = ST.leapFrom, p1 = [0, 0, -1];
+    return [p0[0] + (p1[0] - p0[0]) * a, p0[1] * (1 - a), p0[2] + (p1[2] - p0[2]) * a + 13 * Math.sin(Math.PI * a)];
+  }
+  function koiFrame() {
+    if (ST.mode === 'tank') {
+      const tt = ST.clock, C0 = tankKoi(tt), C1 = tankKoi(tt + 0.03);
+      const f = norm([C1[0] - C0[0], C1[1] - C0[1], C1[2] - C0[2]]);
+      const K = [C0[0] + f[0] * KLEN * 0.45, C0[1] + f[1] * KLEN * 0.45, C0[2] + f[2] * KLEN * 0.45];   // keep the whole body inside the glass
+      return frameFrom(K, f, -0.35);
+    }
+    if (ST.mode === 'leap' && ST.modeT < LEAP) {
+      const a = ST.modeT / LEAP, K = leapPos(a), K2 = leapPos(Math.min(a + 0.03, 1.0001));
+      return frameFrom(K, [K2[0] - K[0], K2[1] - K[1], K2[2] - K[2]], 1.2 * Math.sin(Math.PI * a));
+    }
+    const k = ST.koi;
+    const dz = 0.45 * TAU / 1.6 * Math.cos(TAU * k.swum / V / 1.6) / V;
+    return frameFrom([k.x, k.y, k.z], [Math.cos(k.h), Math.sin(k.h), dz * 0.6], Math.max(-0.7, Math.min(0.7, -k.turn * 0.45)));
+  }
+
+  // ---------------- camera ----------------
+  const SIDE = { pos: [TANK_C[0] + 2, TANK_C[1] - 60, TANK_C[2] + 3], tgt: [TANK_C[0] + 3, 0, TANK_C[2] - 1] };
+  function followCam(dt) {
+    const k = ST.koi;
+    if (!ST.cam) ST.cam = { x: k.x + 10, y: k.y, yaw: k.h + 0.87 };
+    const c = ST.cam, f = 1 - Math.exp(-dt * 1.4);
+    c.x += (k.x + Math.cos(k.h) * 9 - c.x) * f; c.y += (k.y + Math.sin(k.h) * 9 - c.y) * f;
+    let want = k.h + 0.87 + 0.25 * Math.sin(ST.clock * 0.18);           // slow drift in the angle
+    let dy = ((want - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    c.yaw += dy * (1 - Math.exp(-dt * 0.8));
+    const pitch = (44 + 6 * Math.sin(ST.clock * 0.23)) * Math.PI / 180;
+    const dist = 70 + 6 * Math.sin(ST.clock * 0.15 + 1);
+    const fh = [Math.cos(c.yaw), Math.sin(c.yaw)];
+    return { pos: [c.x - fh[0] * dist * Math.cos(pitch), c.y - fh[1] * dist * Math.cos(pitch), dist * Math.sin(pitch)], tgt: [c.x, c.y, 0], roll: 0.04 * Math.sin(ST.clock * 0.3) };
+  }
+  function camera(dt) {
+    let A = null, w = 0;
+    if (ST.mode === 'tank') w = 0;
+    else if (ST.mode === 'leap') w = ss(0.05, 0.95, ST.modeT);
+    else w = 1;
+    if (ST.mode === 'glide' || ST.mode === 'home' || (ST.mode === 'leap' && ST.modeT > 0.05)) {
+      if (ST.mode === 'leap' && !ST.cam) ST.cam = { x: 10, y: 0, yaw: 0.87 };
+      A = ST.mode === 'leap' ? camFromCam(ST.cam) : followCam(dt);
+    }
+    let pos, tgt, roll = 0;
+    if (!A || w <= 0) { pos = SIDE.pos; tgt = SIDE.tgt; }
+    else {
+      pos = [SIDE.pos[0] + (A.pos[0] - SIDE.pos[0]) * w, SIDE.pos[1] + (A.pos[1] - SIDE.pos[1]) * w, SIDE.pos[2] + (A.pos[2] - SIDE.pos[2]) * w + 25 * Math.sin(Math.PI * w)];
+      tgt = [SIDE.tgt[0] + (A.tgt[0] - SIDE.tgt[0]) * w, SIDE.tgt[1] + (A.tgt[1] - SIDE.tgt[1]) * w, SIDE.tgt[2] + (A.tgt[2] - SIDE.tgt[2]) * w];
+      roll = (A.roll || 0) * w;
+    }
     const F = norm([tgt[0] - pos[0], tgt[1] - pos[1], tgt[2] - pos[2]]);
     let R = norm(cross(F, [0, 0, 1])), U = cross(R, F);
-    const roll = 0.05 * Math.sin(TAU * (t - 1.4) / 7) * w;      // a gentle lean
     const cr = Math.cos(roll), sr = Math.sin(roll);
     [R, U] = [[R[0] * cr + U[0] * sr, R[1] * cr + U[1] * sr, R[2] * cr + U[2] * sr], [U[0] * cr - R[0] * sr, U[1] * cr - R[1] * sr, U[2] * cr - R[2] * sr]];
     return { pos, F, R, U, tanH: Math.tan((24 - 4 * w) * Math.PI / 180) };
   }
+  function camFromCam(c) {
+    const pitch = 44 * Math.PI / 180, dist = 70, fh = [Math.cos(c.yaw), Math.sin(c.yaw)];
+    return { pos: [c.x - fh[0] * dist * Math.cos(pitch), c.y - fh[1] * dist * Math.cos(pitch), dist * Math.sin(pitch)], tgt: [c.x, c.y, 0] };
+  }
+  let N = 67.5;   // half of the short side, in internal pixels
+  function rayDir(c, sx, sy, W, H) {
+    const u = (sx - W / 2) / N * c.tanH, v = -(sy - H / 2) / N * c.tanH;
+    return norm([c.F[0] + u * c.R[0] + v * c.U[0], c.F[1] + u * c.R[1] + v * c.U[1], c.F[2] + u * c.R[2] + v * c.U[2]]);
+  }
   function toScreen(c, P, W, H) {
     const r = [P[0] - c.pos[0], P[1] - c.pos[1], P[2] - c.pos[2]];
     const z = dot(r, c.F);
-    return [W / 2 + (dot(r, c.R) / z) / c.tanH * (W / 2), H / 2 - (dot(r, c.U) / z) / c.tanH * (W / 2)];
+    return [W / 2 + (dot(r, c.R) / z) / c.tanH * N, H / 2 - (dot(r, c.U) / z) / c.tanH * N, z];
+  }
+  function toPlane(c, sx, sy, W, H) {
+    const rd = rayDir(c, sx, sy, W, H);
+    if (rd[2] >= -1e-3) return null;
+    const t = -c.pos[2] / rd[2];
+    return [c.pos[0] + rd[0] * t, c.pos[1] + rd[1] * t];
   }
 
-  // ---------- magic specks hopping out of the surface near the koi ----------
-  function specks(t, c, W, H, cols) {
-    if (t < DIVE_T + 0.2) return;
-    const N = 70;
-    for (let i = 0; i < N; i++) {
-      const life = 0.55 + 0.4 * hash(i, 3);
-      const t0 = DIVE_T + 0.2 + (i / N) * (L - DIVE_T) + 0 * life;
-      for (let rep = 0; rep < 3; rep++) {
-        const ts = t0 + rep * ((L - DIVE_T) / 3) - (rep ? (L - DIVE_T) / 3 : 0) * 0;
-        const born = ((t - DIVE_T - 0.2 - (i / N) * 1.2 - rep * 0.4) % 1.2 + 1.2) % 1.2;   // each speck re-hops about every 1.2s
-        if (born > life) continue;
-        const tb = t - born;                                   // when it left the surface
-        if (tb < DIVE_T + 0.2 || tb > UNDER_T + 0.25) continue;
-        const kp = koiP(tb), kf2 = koiFrame(tb);
-        const side = hash(i, rep + 7) > 0.5 ? 1 : -1;
-        const off = side * (1.5 + 5 * hash(i, rep + 11)), along = -KLEN * (0.1 + 0.9 * hash(i, rep + 13));
-        const P0 = [kp[0] + kf2.f[0] * along + kf2.r[0] * off, kp[1] + kf2.f[1] * along + kf2.r[1] * off, 0];
-        const vz = 7 + 8 * hash(i, rep + 17), vs = side * (2 + 4 * hash(i, rep + 19));
-        const a = born;
-        const P = [P0[0] - 2 * a, P0[1] + kf2.r[1] * vs * a, vz * a - 0.5 * 30 * a * a];
-        if (P[2] < 0) continue;
-        const [sx, sy] = toScreen(c, P, W, H);
-        const x = Math.round(sx), y = Math.round(sy);
-        if (x < 0 || y < 0 || x >= W || y >= H) continue;
-        const w = t < SKY_T + 0.4 ? 0 : t < LILY_T + 0.4 ? 1 : 2;
-        const pal = SPECK[w];
-        const col = pal[Math.floor(hash(i, rep + 23) * 3)];
-        const tw = Math.sin(t * 40 + i) > -0.3;
-        if (tw) cols[y * W + x] = col;
-        if (hash(i, rep + 29) > 0.75 && born < life * 0.6) {     // a few bigger sparkles: a tiny cross
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) cols[yy * W + xx] = mix(cols[yy * W + xx], col, 0.6); }
+  // ---------------- worlds ----------------
+  const ringR = age => 48 * age * (1 + 3 * ss(0.9, 2, age));
+  // returns [colour, world] for a surface point
+  function worldColour(X, Y, px, py) {
+    const t = ST.clock, ev = ST.events;
+    let base = ev.length ? ev[0].from : 0, active = null;
+    for (const e of ev) {
+      const d = Math.hypot(X - e.X, Y - e.Y), rw = rippleWave(d, ringR(t - e.t), 34);
+      if (rw.a > 0.999 && rw.env < 0.03) base = e.to;
+      else { active = { e, rw, d }; break; }
+    }
+    if (!active) return [surface(base, X, Y, t, px, py)[1], base];
+    const { e, rw, d } = active;
+    const nx = (X - e.X) / (d || 1), ny = (Y - e.Y) / (d || 1);
+    const dx = nx * 5 * rw.wave, dy = ny * 5 * rw.wave;
+    const from = base, to = e.to;
+    const c = bayer(px, py) < rw.a ? surface(to, X + dx, Y + dy, t, px, py)[1] : surface(from, X + dx, Y + dy, t, px, py)[1];
+    return [shadeWave(c, rw, FOAM[to], X, Y, t, px, py), rw.a > 0.5 ? to : from];
+  }
+
+  // ---------------- update ----------------
+  function update(dt) {
+    ST.clock += dt; ST.modeT += dt;
+    if (ST.fadeIn < 1) ST.fadeIn = Math.min(1, ST.fadeIn + dt * 2);
+    if (ST.mode === 'leap' && ST.modeT >= LEAP && ST.koi.swum === 0 && !ST.glideStarted) {
+      ST.glideStarted = true;
+      ST.koi = { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0.0001 };
+      ST.diveAt = ST.clock; ST.autoH = 0;
+      ST.events = []; ST.world = 0; ST.nextSwitch = ST.clock + WORLD_DUR;
+    }
+    if (ST.mode === 'leap' && ST.modeT > 1.5) { ST.mode = 'glide'; ST.modeT = 0; }
+    if (ST.glideStarted && (ST.mode === 'leap' || ST.mode === 'glide' || ST.mode === 'home')) {
+      const k = ST.koi;
+      // steering: toward the pointer if it moved recently, otherwise a lazy downstream wander
+      let want;
+      if (ST.steer && ST.clock - ST.steerAt < 2.5) want = Math.atan2(ST.steer[1] - k.y, ST.steer[0] - k.x);
+      else { ST.autoH += dt * 0.05 * Math.sin(ST.clock * 0.13); want = ST.autoH + 0.55 * Math.sin(ST.clock * 0.4) + 0.25 * Math.sin(ST.clock * 1.1); }
+      let dh = ((want - k.h + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      const turn = Math.max(-1.6, Math.min(1.6, dh * 2.2));
+      k.turn += (turn - k.turn) * (1 - Math.exp(-dt * 4));
+      k.h += k.turn * dt;
+      const sp = ST.mode === 'home' ? V * (1 - ss(0.3, 0.9, ST.modeT)) : V;
+      k.x += Math.cos(k.h) * sp * dt; k.y += Math.sin(k.h) * sp * dt; k.swum += sp * dt;
+      const since = ST.clock - ST.diveAt;
+      let z = -0.35 + 0.45 * Math.sin(TAU * k.swum / V / 1.6);
+      if (since < 0.25) z = -1 + (z + 1) * ss(0, 0.25, since);
+      if (ST.mode === 'home') z -= 6 * ss(0, 0.75, ST.modeT);
+      k.z = z;
+      // the next world rolls in on a ripple wave from the koi
+      if (ST.mode === 'glide' && ST.clock >= ST.nextSwitch) {
+        const to = (ST.world + 1) % 3;
+        ST.events.push({ t: ST.clock, from: ST.world, to, X: k.x, Y: k.y });
+        if (ST.events.length > 3) ST.events.shift();
+        ST.world = to; ST.nextSwitch = ST.clock + WORLD_DUR;
+      }
+      // sparkles hopping out of the surface beside the koi
+      if (ST.mode !== 'home' && since > 0.3) {
+        ST.speckClock += dt;
+        while (ST.speckClock > 0.04) {
+          ST.speckClock -= 0.04;
+          const side = Math.random() > 0.5 ? 1 : -1, off = side * (1.5 + 5 * Math.random()), along = -KLEN * (0.1 + 0.9 * Math.random());
+          const c = Math.cos(k.h), s = Math.sin(k.h);
+          ST.parts.push({ x: k.x + c * along - s * off, y: k.y + s * along + c * off, z: 0, vx: -s * side * (2 + 4 * Math.random()) - c * 2, vy: c * side * (2 + 4 * Math.random()) - s * 2, vz: 7 + 8 * Math.random(), life: 0.55 + 0.4 * Math.random(), age: 0, col: SPECK[ST.world][Math.floor(Math.random() * 3)], big: Math.random() > 0.75 });
         }
       }
     }
+    for (const p of ST.parts) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 30 * dt; }
+    ST.parts = ST.parts.filter(p => p.age < p.life && p.z > -0.1);
+    ST.taps = ST.taps.filter(q => ST.clock - q.t < 2.4);
+    // home: the koi dives under, fade out, back to the tank
+    if (ST.mode === 'home' && ST.modeT > 1.6) reset();
+  }
+  function reset() {
+    ST.mode = 'tank'; ST.modeT = 0; ST.glideStarted = false; ST.cam = null; ST.events = []; ST.parts = []; ST.taps = [];
+    ST.koi = { x: 0, y: 0, z: -1, h: 0, turn: 0, swum: 0 }; ST.fadeIn = 0; ST.diveAt = null;
   }
 
-  // ---------- frame ----------
-  function render(t, W, H, out) {
-    const c = camera(t);
-    const kf = koiFrame(t);
-    const rest = ss(REST_T, REST_T + 1, t);
-    const swish = t < DIVE_T ? t * TAU * (t > LEAP_A ? 1.5 : 2.6) : (DIVE_T * TAU * 2.6 + (dist(t)) / V * TAU * 2.6) + 0.6 * Math.sin(t * 3) * rest;
+  // ---------------- input ----------------
+  let lastCam = null, lastW = 135, lastH = 135;
+  function tankHit(sx, sy) {
+    if (!lastCam) return false;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c2 of [-1, 1]) {
+      const p = toScreen(lastCam, [TANK_C[0] + a * TANK_H[0], TANK_C[1] + b * TANK_H[1], TANK_C[2] + c2 * TANK_H[2]], lastW, lastH);
+      x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+    }
+    const mx = (x1 - x0) * 0.3, my = (y1 - y0) * 0.3;
+    return sx > x0 - mx && sx < x1 + mx && sy > y0 - my && sy < y1 + my;
+  }
+  function tapTank(sx, sy) {
+    if (ST.mode !== 'tank' || !tankHit(sx, sy)) return false;
+    ST.leapFrom = koiFrame().K; ST.mode = 'leap'; ST.modeT = 0; ST.cam = null;
+    return true;
+  }
+  function steerTo(sx, sy) {
+    if (!lastCam || (ST.mode !== 'glide' && ST.mode !== 'leap')) return;
+    const P = toPlane(lastCam, sx, sy, lastW, lastH);
+    if (P) { ST.steer = P; ST.steerAt = ST.clock; }
+  }
+  function tapWater(sx, sy) {
+    if (!lastCam || ST.mode !== 'glide') return;
+    const P = toPlane(lastCam, sx, sy, lastW, lastH);
+    if (!P) return;
+    ST.taps.push({ X: P[0], Y: P[1], t: ST.clock });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * TAU, sp = 3 + 9 * Math.random();
+      ST.parts.push({ x: P[0], y: P[1], z: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 9 + 12 * Math.random(), life: 0.6 + 0.5 * Math.random(), age: 0, col: SPECK[ST.world][i % 3], big: i % 4 === 0 });
+    }
+  }
+  function goHome() { if (ST.mode === 'glide') { ST.mode = 'home'; ST.modeT = 0; ST.homeSpot = [ST.koi.x + Math.cos(ST.koi.h) * 3, ST.koi.y + Math.sin(ST.koi.h) * 3]; } }
+
+  // ---------------- render ----------------
+  function render(dt, W, H, out) {
+    N = Math.min(W, H) / 2;
+    update(dt);
+    const c = camera(dt);
+    lastCam = c; lastW = W; lastH = H;
+    const kf = koiFrame();
+    const swish = ST.clock * TAU * (ST.mode === 'leap' && ST.modeT < LEAP ? 1.5 : 2.6);
     const kc = [kf.K[0] - kf.f[0] * KLEN * 0.45, kf.K[1] - kf.f[1] * KLEN * 0.45, kf.K[2] - kf.f[2] * KLEN * 0.45];
     const kR = KLEN * 0.85;
-    const waterOn = t > DIVE_T - 0.02;
-    const fillR = t > 2.6 ? 1e9 : 52 * (t - DIVE_T) * (1 + 4 * ss(1.6, 2.5, t));
-    const tankFade = clamp01((t - 1.0) / 0.5);
-    const fade = 1 - ss(FADE_T, 7.95, t);
+    const since = ST.diveAt == null ? -1 : ST.clock - ST.diveAt;
+    const waterOn = since > -0.02;
+    const fillR = since > 1.5 ? 1e9 : 52 * since * (1 + 4 * ss(0.5, 1.4, since));
+    const tankFade = since < 0 ? 0 : clamp01((since + 0.1) / 0.5);
+    let fade = ST.fadeIn;
+    if (ST.mode === 'home') fade *= 1 - ss(0.9, 1.55, ST.modeT);
     const dps = toScreen(c, [0, 0, 0], W, H);
     const kd = { part: 1, s: 0, ly: 0, lz: 0 };
     const cols = new Array(W * H);
     const fh = Math.atan2(kf.f[1], kf.f[0]);
-    const speed = 1 - ss(UNDER_T + 0.2, UNDER_T + 0.7, t);
+    const speed = ST.mode === 'home' ? 1 - ss(0.2, 0.7, ST.modeT) : 1;
+    const koiOn = ST.mode !== 'home' || ST.modeT < 1.2;
 
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const i = py * W + px;
-      const u = (px + 0.5 - W / 2) / (W / 2) * c.tanH, v = -(py + 0.5 - H / 2) / (W / 2) * c.tanH;
-      const rd = norm([c.F[0] + u * c.R[0] + v * c.U[0], c.F[1] + u * c.R[1] + v * c.U[1], c.F[2] + u * c.R[2] + v * c.U[2]]);
-      const ro = c.pos;
+      const rd = rayDir(c, px + 0.5, py + 0.5, W, H), ro = c.pos;
       let col = [2, 3, 6];
       if (hash(px + 1300, py) > 0.9975) col = [[58, 42, 40], [90, 72, 50], [40, 58, 56]][Math.floor(hash(px, py + 9) * 3)];
-      let tS = 1e9, P = null, w = 0, sCol = null, onS = false;
+      let tS = 1e9, w = 0, sCol = null, onS = false;
 
-      // the surface fills the frame once the koi dives in
       if (waterOn && rd[2] < 0) {
         const tp = -ro[2] / rd[2];
-        P = [ro[0] + rd[0] * tp, ro[1] + rd[1] * tp];
+        const P = [ro[0] + rd[0] * tp, ro[1] + rd[1] * tp];
         const dr = Math.hypot(P[0], P[1]) + 2 * (vnoise(P[0] / 3, P[1] / 3) - 0.5);
         const fw = rippleWave(dr, fillR, 30);
         if (bayer(px, py) < fw.a || (fw.env > 0.25 && fw.wave > 0.35)) {
           onS = true; tS = tp;
-          const bw = blendWorlds(P[0] + (fw.env > 0.03 ? 5 * fw.wave * P[0] / (dr || 1) : 0), P[1] + (fw.env > 0.03 ? 5 * fw.wave * P[1] / (dr || 1) : 0), t, px, py); w = bw[1];
-          col = shadeWave(bw[0], fw, FOAM[0], P[0], P[1], t, px, py);
-          // water moving around the koi: bow wave at the head, waves peeling off both sides, foam where it meets the body
-          if (t > DIVE_T + 0.15) {
+          let X = P[0], Y = P[1];
+          if (fw.env > 0.03) { X += 5 * fw.wave * P[0] / (dr || 1); Y += 5 * fw.wave * P[1] / (dr || 1); }
+          // ripples from the visitor's taps bend the surface too
+          let tapW = null;
+          for (const q of ST.taps) {
+            const d = Math.hypot(P[0] - q.X, P[1] - q.Y), age = ST.clock - q.t;
+            const rw = rippleWave(d, 30 * age * (1 + ss(0.6, 1.6, age)), 20);
+            if (rw.env > 0.03) { X += 3.5 * rw.wave * (P[0] - q.X) / (d || 1); Y += 3.5 * rw.wave * (P[1] - q.Y) / (d || 1); rw.env *= 1 - age / 2.4; rw.wave *= 1 - age / 2.4; tapW = rw; }
+          }
+          const bw = worldColour(X, Y, px, py); w = bw[1];
+          col = shadeWave(bw[0], fw, FOAM[0], P[0], P[1], ST.clock, px, py);
+          if (tapW) col = shadeWave(col, tapW, FOAM[w], P[0], P[1], ST.clock, px, py);
+          // water around the koi: bow waves, churn on the sides, wake
+          if (since > 0.15) {
             const dx = P[0] - kf.K[0], dy = P[1] - kf.K[1];
             const al = dx * Math.cos(fh) + dy * Math.sin(fh), ac = -dx * Math.sin(fh) + dy * Math.cos(fh);
-            const back = -al;
-            const foam = FOAM[w];
+            const back = -al, foam = FOAM[w];
             if (back > -2 && back < KLEN * 3.2 && speed > 0.05) {
-              // V-shaped bow waves (several crests) spreading behind the head
               const arm = Math.abs(Math.abs(ac) - (1.6 + 0.42 * Math.max(back, 0)));
-              const crest = Math.sin(back * 0.9 - t * 16) > 0.2;
+              const crest = Math.sin(back * 0.9 - ST.clock * 16) > 0.2;
               const fadeW = (1 - back / (KLEN * 3.2)) * speed;
               if (arm < 0.7 && crest && hash(Math.floor(P[0] * 2), Math.floor(P[1] * 2)) < fadeW) col = foam;
               else if (arm < 1.4 && hash(Math.floor(P[0] * 2) + 5, Math.floor(P[1] * 2)) < fadeW * 0.5) col = mix(col, foam, 0.45);
-              // churned water hugging the body's sides and the tail's wake
               const bodyHalf = back < KLEN * 0.9 ? koiRad(back / KLEN) + 0.6 : 1.2;
-              if (back > 0 && back < KLEN * 1.6 && Math.abs(Math.abs(ac) - bodyHalf) < 0.9 && hash(Math.floor(P[0] * 3) + Math.floor(t * 12), Math.floor(P[1] * 3)) < 0.75 * speed) col = foam;
-              if (back > KLEN * 0.9 && back < KLEN * 2.4 && Math.abs(ac) < 1.4 && hash(Math.floor(P[0] * 2), Math.floor(P[1] * 2) + Math.floor(t * 10)) < 0.4 * fadeW) col = mix(col, foam, 0.7);
+              if (back > 0 && back < KLEN * 1.6 && Math.abs(Math.abs(ac) - bodyHalf) < 0.9 && hash(Math.floor(P[0] * 3) + Math.floor(ST.clock * 12), Math.floor(P[1] * 3)) < 0.75 * speed) col = foam;
+              if (back > KLEN * 0.9 && back < KLEN * 2.4 && Math.abs(ac) < 1.4 && hash(Math.floor(P[0] * 2), Math.floor(P[1] * 2) + Math.floor(ST.clock * 10)) < 0.4 * fadeW) col = mix(col, foam, 0.7);
             }
-            // where it went under: rings spreading out among the pads
-            if (t > UNDER_T + 0.25) {
-              const U = koiP(UNDER_T + 0.4);
-              const r = Math.hypot(P[0] - U[0], P[1] - U[1]), a2 = t - UNDER_T - 0.25;
-              for (let k = 0; k < 3; k++) {
-                const R = 3 + 14 * a2 - k * 4;
-                if (R > 0 && Math.abs(r - R) < 0.6 + 0.2 * k && hash(px + k, py) < (1 - a2 / 1.3) * 0.9) col = mix(col, foam, 0.75 - 0.2 * k);
-              }
-              if (r < 3 - a2 * 2 && hash(px, py + 3) < 0.6) col = foam;           // the swirl where it slipped under
+            if (ST.mode === 'home' && ST.modeT > 0.3) {          // rings where it slipped under
+              const U = ST.homeSpot, r = Math.hypot(P[0] - U[0], P[1] - U[1]), a2 = ST.modeT - 0.3;
+              for (let k = 0; k < 3; k++) { const R = 3 + 14 * a2 - k * 4; if (R > 0 && Math.abs(r - R) < 0.6 + 0.2 * k && hash(px + k, py) < (1 - a2 / 1.3) * 0.9) col = mix(col, foam, 0.75 - 0.2 * k); }
             }
-            // the koi's soft shadow on the surface
             const sx = dx + 1.5, sy = dy + 2;
             const sal = sx * Math.cos(fh) + sy * Math.sin(fh), sac = -sx * Math.sin(fh) + sy * Math.cos(fh);
-            if (((sal + KLEN * 0.4) / (KLEN * 0.55)) ** 2 + (sac / (KLEN * 0.14)) ** 2 < 1) col = mix(col, [0, 0, 0], 0.35);
+            if (koiOn && ((sal + KLEN * 0.4) / (KLEN * 0.55)) ** 2 + (sac / (KLEN * 0.14)) ** 2 < 1) col = mix(col, [0, 0, 0], 0.35 * speed);
           }
           sCol = col;
         }
       }
 
-      // glass tank in the dark (fades away as the water fills in)
+      // glass tank in the dark
       if (tankFade < 1) {
         const ro2 = [ro[0] - TANK_C[0], ro[1] - TANK_C[1], ro[2] - TANK_C[2]];
         let t0 = -1e9, t1 = 1e9;
@@ -443,20 +510,22 @@ const KOI = (function () {
           for (const pz of [[-7, 2], [8, -2.5]]) {
             const tpl = (pz[1] - ro2[1]) / rd[1]; if (tpl < t0 || tpl > t1) continue;
             const Qx = ro2[0] + rd[0] * tpl, Qz = ro2[2] + rd[2] * tpl;
-            const sway = 0.6 * Math.sin(Qz * 0.9 + t * 4);
+            const sway = 0.6 * Math.sin(Qz * 0.9 + ST.clock * 4);
             if (Qz > -TANK_H[2] && Qz < -TANK_H[2] + 7 && Math.abs(Qx - pz[0] - sway * (Qz + TANK_H[2]) / 7) < 0.7) col = (Math.floor(Qz) % 2) ? G[5] : G[4];
           }
           const edgeOf = P3 => { let n = 0; for (let a = 0; a < 3; a++) if (Math.abs(Math.abs(P3[a]) - TANK_H[a]) < 0.35) n++; return n >= 2; };
+          // the tank glows gently while it waits to be tapped
+          const glow = ST.mode === 'tank' ? 0.5 + 0.5 * Math.sin(ST.clock * 2.2) : 0;
           if (edgeOf(X1)) col = mix(col, T[6], 0.6);
-          if (edgeOf(E) && t0 > 0) col = T[8]; else if (t0 > 0) col = mix(col, T[7], 0.06);
+          if (edgeOf(E) && t0 > 0) col = mix(T[8], [255, 255, 255], glow * 0.6); else if (t0 > 0) col = mix(col, T[7], 0.06 + 0.05 * glow);
         }
       }
 
-      // the koi: 3D, pixel shaded, outlined; the surface laps over it
-      {
+      // the koi
+      if (koiOn) {
         const oc = [ro[0] - kc[0], ro[1] - kc[1], ro[2] - kc[2]];
         const b = dot(oc, rd), cc = dot(oc, oc) - kR * kR;
-        if (b * b - cc > 0 && t < 7.9) {
+        if (b * b - cc > 0) {
           let tt = Math.max(-b - Math.sqrt(b * b - cc), 0);
           const tEnd = -b + Math.sqrt(b * b - cc);
           let minD = 1e9, minT = 0, hit = false;
@@ -467,7 +536,7 @@ const KOI = (function () {
             if (dd < 0.04) { hit = true; break; }
             tt += Math.max(dd * 0.8, 0.05);
           }
-          const pix = 2 * c.tanH * minT / W;
+          const pix = 2 * c.tanH * minT / (2 * N);
           if (hit) {
             const p = [ro[0] + rd[0] * tt, ro[1] + rd[1] * tt, ro[2] + rd[2] * tt], e = 0.05;
             koiSDF(p, kf, swish, kd);
@@ -476,39 +545,38 @@ const KOI = (function () {
               koiSDF([p[0], p[1] + e, p[2]], kf, swish, null) - koiSDF([p[0], p[1] - e, p[2]], kf, swish, null),
               koiSDF([p[0], p[1], p[2] + e], kf, swish, null) - koiSDF([p[0], p[1], p[2] - e], kf, swish, null)]);
             let kc2 = koiColour(kd, nrm, px, py);
-            if (onS && t > DIVE_T) {
-              const lap = 0.25 * Math.sin(kd.s * 20 + t * 14) + 0.15 * Math.sin(kd.ly * 40 - t * 9);   // the waterline ripples along the body
-              const depth = -p[2] + lap;
-              const foam = FOAM[w];
-              if (depth > 0.05) {                     // under the surface: seen through the water
+            if (onS && since > 0) {
+              const lap = 0.25 * Math.sin(kd.s * 20 + ST.clock * 14) + 0.15 * Math.sin(kd.ly * 40 - ST.clock * 9);
+              const depth = -p[2] + lap, foam = FOAM[w];
+              if (depth > 0.05) {
                 const k = depth > 2.4 ? 1 : Math.min(0.85 + 0.15 * clamp01((depth - 1.6) / 0.8), 0.35 + depth * 0.4);
                 kc2 = mix(kc2, sCol || T[3], k);
-                if (Math.sin(kd.s * 26 - t * 18 + kd.ly * 30) > 0.75) kc2 = mix(kc2, foam, 0.35);   // light rippling over it
-              } else if (depth > -0.35) kc2 = foam;     // the waterline hugging the body
-              else if (Math.sin(kd.s * 34 + t * 22) > 0.86 && hash(Math.floor(kd.s * 40), Math.floor(t * 8)) > 0.5 && speed > 0.2) kc2 = mix(kc2, foam, 0.7);   // water washing over its back
-            } else if (t < LEAP_A + 0.1) kc2 = mix(kc2, T[4], 0.25);
+                if (Math.sin(kd.s * 26 - ST.clock * 18 + kd.ly * 30) > 0.75) kc2 = mix(kc2, foam, 0.35);
+              } else if (depth > -0.35) kc2 = foam;
+              else if (Math.sin(kd.s * 34 + ST.clock * 22) > 0.86 && hash(Math.floor(kd.s * 40), Math.floor(ST.clock * 8)) > 0.5 && speed > 0.2) kc2 = mix(kc2, foam, 0.7);
+            } else if (ST.mode === 'tank') kc2 = mix(kc2, T[4], 0.25);
             col = kc2;
-          } else if (minD < pix * 1.1 && minT < tS) col = OUT;
+          } else if (minD < pix * 1.1 && minT < tS && !(onS && kf.K[2] < -2.2)) col = OUT;
         }
       }
       cols[i] = col;
     }
-    specks(t, c, W, H, cols);
-    // dive splash
-    if (t > DIVE_T - 0.05 && t < DIVE_T + 0.5) {
-      const a = t - DIVE_T + 0.05;
+    // sparkles
+    for (const p of ST.parts) {
+      const [sx, sy, z] = toScreen(c, [p.x, p.y, p.z], W, H);
+      if (z <= 0) continue;
+      const x = Math.round(sx), y = Math.round(sy);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      if (Math.sin(ST.clock * 40 + p.x) > -0.3) cols[y * W + x] = p.col;
+      if (p.big && p.age < p.life * 0.6) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) cols[yy * W + xx] = mix(cols[yy * W + xx], p.col, 0.6); }
+    }
+    // splash when it lands from the leap
+    if (since > -0.05 && since < 0.45) {
+      const a = since + 0.05;
       for (let j = 0; j < 18; j++) {
         const an = -Math.PI * (0.15 + 0.7 * hash(j, 1)), sp = 14 + 26 * hash(j, 2);
         const x = Math.round(dps[0] + Math.cos(an) * sp * a * (hash(j, 3) > 0.5 ? 1 : -1)), y = Math.round(dps[1] + Math.sin(an) * sp * a + 70 * a * a);
         if (x >= 0 && y >= 0 && x < W && y < H) cols[y * W + x] = hash(j, 4) > 0.5 ? FOAM[0] : T[7];
-      }
-    }
-    if (t > UNDER_T + 0.2 && t < UNDER_T + 0.8) {
-      const a = t - UNDER_T - 0.2, U = koiP(UNDER_T + 0.4), us = toScreen(c, [U[0], U[1], 0], W, H);
-      for (let j = 0; j < 12; j++) {
-        const an = -Math.PI * (0.15 + 0.7 * hash(j, 41)), sp = 8 + 16 * hash(j, 42);
-        const x = Math.round(us[0] + Math.cos(an) * sp * a * (hash(j, 43) > 0.5 ? 1 : -1)), y = Math.round(us[1] + Math.sin(an) * sp * a + 60 * a * a);
-        if (x >= 0 && y >= 0 && x < W && y < H && hash(j, 44) > a) cols[y * W + x] = FOAM[2];
       }
     }
     for (let i = 0; i < W * H; i++) {
@@ -516,37 +584,59 @@ const KOI = (function () {
       out[o] = Math.max(0, Math.min(255, col[0] * fade)) | 0; out[o + 1] = Math.max(0, Math.min(255, col[1] * fade)) | 0; out[o + 2] = Math.max(0, Math.min(255, col[2] * fade)) | 0; out[o + 3] = 255;
     }
   }
-  return { L, render, setTrans: m => { MODE = m; } };
+  return { render, tapTank, tapWater, steerTo, goHome, mode: () => ST.mode, tankHit: (x, y) => tankHit(x, y) };
 })();
-if (typeof module !== 'undefined') module.exports = KOI;
+if (typeof module !== 'undefined') module.exports = KOIPLAY;
 
 {
-  // #x = near-square X frame, #story = 9:16, default fills the window
-  const h = location.hash.replace('#', '');
   const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-  let W, H, img;
+  const hint = document.getElementById('hint'), help = document.getElementById('help'), home = document.getElementById('home');
+  let W = 135, H = 135, img = null;
   function size() {
-    const vw = innerWidth, vh = innerHeight;
-    let w, hh;
-    if (h === 'story') { w = 135; hh = 240; }
-    else if (h === 'x') { w = 135; hh = 135; }
-    else { const sc = Math.max(3, Math.round(Math.min(vw / 135, vh / 135))); w = 135; hh = 135; }
-    if (w !== W || hh !== H) { W = w; H = hh; cv.width = W; cv.height = H; img = ctx.createImageData(W, H); }
-    const s = Math.min(vw / W, vh / H);
-    const k = h ? Math.max(1, Math.floor(s)) || s : s;
-    cv.style.width = W * (h ? Math.min(s, Math.max(k, s)) : s) + 'px';
-    cv.style.height = H * (h ? Math.min(s, Math.max(k, s)) : s) + 'px';
+    const vw = innerWidth, vh = innerHeight, a = vw / vh;
+    let w, h;
+    // match the screen's shape exactly so the picture fills it edge to edge (no bars)
+    if (a >= 1) { h = 135; w = Math.min(360, Math.ceil(135 * a)); } else { w = 135; h = Math.min(360, Math.ceil(135 / a)); }
+    if (w !== W || h !== H || !img) { W = w; H = h; cv.width = W; cv.height = H; img = ctx.createImageData(W, H); }
+    const s = Math.max(vw / W, vh / H);             // cover: never leave empty space
+    cv.style.width = Math.ceil(W * s) + 'px'; cv.style.height = Math.ceil(H * s) + 'px';
   }
-  const t0 = performance.now();
-  let last = -1;
-  function loop() {
-    size();
-    const f = Math.floor((performance.now() - t0) / 1000 * 30) % (KOI.L * 30);
-    if (f !== last) { KOI.render(f / 30, W, H, img.data); ctx.putImageData(img, 0, 0); last = f; }
+  addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 200)); if (window.visualViewport) visualViewport.addEventListener('resize', size); size();
+  const toCanvas = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  let down = null, helpShown = false;
+  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; if (e.pointerType !== 'mouse') KOIPLAY.steerTo(...toCanvas(e)); });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = toCanvas(e);
+    if (KOIPLAY.mode() === 'tank') cv.style.cursor = KOIPLAY.tankHit(x, y) ? 'pointer' : 'default';
+    else cv.style.cursor = 'crosshair';
+    if (e.pointerType === 'mouse' || down) KOIPLAY.steerTo(x, y);
+  });
+  const up = e => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dur = performance.now() - down.t;
+    down = null;
+    const [x, y] = toCanvas(e);
+    if (KOIPLAY.mode() === 'tank') { if (KOIPLAY.tapTank(x, y)) hint.classList.add('off'); return; }
+    if (moved < 10 && dur < 350) KOIPLAY.tapWater(x, y);
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; });
+  home.addEventListener('click', () => KOIPLAY.goHome());
+  addEventListener('keydown', e => { if (e.key === 'Escape') KOIPLAY.goHome(); });
+  let last = performance.now(), wasMode = 'tank';
+  (function loop(now) {
+    now = now || performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    KOIPLAY.render(dt, W, H, img.data);
+    ctx.putImageData(img, 0, 0);
+    const m = KOIPLAY.mode();
+    if (m !== wasMode) {
+      if (m === 'glide') { home.classList.add('on'); if (!helpShown) { helpShown = true; help.style.opacity = 1; setTimeout(() => help.style.opacity = 0, 4500); } }
+      if (m === 'home') home.classList.remove('on');
+      if (m === 'tank') hint.classList.remove('off'); else hint.classList.add('off');
+      wasMode = m;
+    }
     requestAnimationFrame(loop);
-  }
-  addEventListener('resize', () => { last = -1; });
-  loop();
+  })();
 }
 </script>
 </body>
