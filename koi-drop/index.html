@@ -251,7 +251,7 @@ const KOIPLAY = (function () {
     c.x += (k.x - Math.cos(k.h) * 3 - c.x) * f; c.y += (k.y - Math.sin(k.h) * 3 - c.y) * f;   // keep the koi's body in the middle of the screen
     let want = k.h + 0.87 + 0.25 * Math.sin(ST.clock * 0.18);           // slow drift in the angle
     let dy = ((want - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
-    c.yaw += dy * (1 - Math.exp(-dt * 1.1));
+    c.yaw += Math.max(-0.3 * dt, Math.min(0.3 * dt, dy * (1 - Math.exp(-dt * 0.4))));   // the camera turns slowly, never spins
     const pitch = (44 + 6 * Math.sin(ST.clock * 0.23)) * Math.PI / 180;
     const dist = 70 + 6 * Math.sin(ST.clock * 0.15 + 1);
     const fh = [Math.cos(c.yaw), Math.sin(c.yaw)];
@@ -342,8 +342,8 @@ const KOIPLAY = (function () {
       else if (active) want = k.h;                                   // already under the thumb: hold the line, no spinning
       else want = ST.lockH + 0.08 * Math.sin(ST.clock * 0.8);       // calm, straight swim with a gentle sway
       let dh = ((want - k.h + Math.PI) % TAU + TAU) % TAU - Math.PI;
-      const turn = Math.max(-3.4, Math.min(3.4, dh * 4));
-      k.turn += (turn - k.turn) * (1 - Math.exp(-dt * 8));
+      const turn = Math.max(-1.4, Math.min(1.4, dh * 1.8));   // wide, graceful turns
+      k.turn += (turn - k.turn) * (1 - Math.exp(-dt * 3));
       k.h += k.turn * dt;
       const sp = ST.mode === 'home' ? V * (1 - ss(0.3, 0.9, ST.modeT)) : V;
       k.x += Math.cos(k.h) * sp * dt; k.y += Math.sin(k.h) * sp * dt; k.swum += sp * dt;
