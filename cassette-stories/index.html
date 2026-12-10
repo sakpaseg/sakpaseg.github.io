@@ -45,39 +45,45 @@
   #hint{ bottom:34px; left:50%; transform:translateX(-50%); text-align:center; transition:opacity .6s; white-space:nowrap; }
   #hint .dot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--orange); margin-right:10px; vertical-align:1px; animation:pulse 1.8s ease-in-out infinite; }
   @keyframes pulse{ 50%{ transform:scale(1.7); opacity:.45; } }
-  #counter{ bottom:30px; left:32px; line-height:1.8; font-variant-numeric:tabular-nums; }
-  #counter strong{ color:var(--brown); font-weight:700; }
-  #mute{ all:unset; position:fixed; z-index:2; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); cursor:pointer; bottom:30px; right:32px; display:flex; gap:9px; align-items:center; }
+  /* the deck, top right: which side, what's on it, sound */
+  #deck{ top:30px; right:32px; display:flex; flex-direction:column; align-items:flex-end; gap:9px; text-align:right; }
+  #sides{ display:flex; align-items:center; gap:4px; }
+  #sides .slash{ opacity:.45; }
+  .side{ all:unset; cursor:pointer; padding:3px 5px; border-radius:4px; color:var(--mute); transition:color .2s; }
+  .side:hover{ color:var(--brown); }
+  .side.on{ color:var(--brown); font-weight:700; box-shadow:0 1.5px 0 var(--rust); border-radius:0; }
+  #counter{ font-variant-numeric:tabular-nums; max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:5px; }
+  #mute{ all:unset; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); cursor:pointer; display:flex; gap:9px; align-items:center; padding-right:5px; }
   #mute:hover{ color:var(--brown); }
   #mute .bars{ display:flex; gap:2px; align-items:flex-end; height:11px; }
   #mute .bars i{ width:2px; background:currentColor; height:3px; transition:height .2s; }
   body.playing #mute:not(.off) .bars i{ animation:eq .9s ease-in-out infinite; }
   #mute .bars i:nth-child(2){ animation-delay:-.3s !important; } #mute .bars i:nth-child(3){ animation-delay:-.6s !important; }
   @keyframes eq{ 0%,100%{ height:3px; } 50%{ height:11px; } }
-  #own{ all:unset; position:fixed; z-index:2; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); cursor:pointer; bottom:30px; right:150px; }
+  #own{ all:unset; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); cursor:pointer; padding-right:5px; }
   #own:hover{ color:var(--brown); }
   #own[hidden]{ display:none; }
   /* the drop box: a see-through pane of glass on the paper */
-  #dropbox{ all:unset; box-sizing:border-box; position:fixed; z-index:3; left:50%; bottom:28px; transform:translateX(-50%); width:330px; max-width:calc(100% - 40px);
+  #dropbox{ all:unset; box-sizing:border-box; position:fixed; z-index:3; left:50%; bottom:max(30px, calc(env(safe-area-inset-bottom) + 18px)); transform:translateX(-50%); width:330px; max-width:calc(100% - 40px);
     padding:13px 18px 12px; border:1.5px dashed rgba(90,47,24,.38); border-radius:14px; background:rgba(255,251,242,.2);
     -webkit-backdrop-filter:blur(7px) saturate(1.1); backdrop-filter:blur(7px) saturate(1.1); box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 6px 22px rgba(90,47,24,.06);
     text-align:center; cursor:pointer; color:var(--brown); transition:opacity .6s, background .25s, border-color .25s, transform .25s; }
   #dropbox svg{ display:block; width:18px; height:18px; margin:0 auto 6px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:.75; }
   #dzText{ display:block; font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
-  #dzSub{ display:block; margin-top:5px; font-size:10.5px; letter-spacing:.04em; text-transform:none; font-style:italic; color:var(--mute); }
+  #dzSub{ display:block; min-height:1.2em; margin-top:5px; font-size:10.5px; letter-spacing:.04em; text-transform:none; font-style:italic; color:var(--mute); }
   #dropbox:hover, #dropbox:focus-visible{ background:rgba(255,251,242,.4); border-color:rgba(168,64,28,.6); }
   body.dragging #dropbox{ background:rgba(255,251,242,.55); border-color:var(--rust); border-style:solid; transform:translateX(-50%) scale(1.06); }
   body.busy #dropbox{ opacity:0; pointer-events:none; }   /* away from the tap until the cassette is home again */
   /* recording mode: every fade is driven frame by frame from script, so nothing runs on the wall clock */
   /* story recording: keep everything inside instagram's safe area (its header and reply bar cover the edges) */
-  html.story #brand{ top:118px; } html.story #dropbox{ bottom:196px; } html.story #counter, html.story #mute, html.story #own{ bottom:150px; }
+  html.story #brand{ top:118px; } html.story #deck{ top:122px; } html.story #dropbox{ bottom:196px; }
   html.rec *, html.rec *::before, html.rec *::after{ transition:none !important; animation:none !important; }
   #ytHolder{ position:fixed; left:-9999px; top:0; width:200px; height:113px; pointer-events:none; }
-  .ui, #mute{ transition:opacity 1.6s ease; }
-  body.immersed .ui, body.immersed #mute{ opacity:0 !important; pointer-events:none; }
+  .ui{ transition:opacity 1.6s ease; }
+  body.immersed .ui{ opacity:0 !important; pointer-events:none; }
   @media (max-width:640px){
-    #brand{ top:20px; left:20px; } #brand h1{ font-size:30px; } #brand .stripes{ width:150px; }
-    #counter{ left:20px; bottom:22px; } #mute{ right:20px; bottom:22px; } #own{ right:20px; bottom:46px; } #dropbox{ bottom:78px; } #hint{ bottom:110px; }
+    #brand{ top:20px; left:20px; } #brand h1{ font-size:26px; } #brand .stripes{ width:130px; margin-top:9px; }
+    #deck{ top:20px; right:15px; gap:7px; } .ui, #mute, #own{ font-size:11px; letter-spacing:.04em; } #counter{ max-width:140px; } #hint{ bottom:130px; }
   }
 </style>
 <script type="importmap">
@@ -98,16 +104,19 @@
 
 
 <div id="hint" class="ui" style="opacity:0"><span class="dot"></span><span id="hintText"></span></div>
-<div id="counter" class="ui"><strong id="cSide">side a</strong> — <span id="cName">i want you</span><br><span id="cTime">00:00</span> · fr <span id="cFrame">0000</span></div>
 <div id="ytHolder" aria-hidden="true"><div id="ytPlayer"></div><div id="ytSfx"></div></div>
-<button id="own" class="ui" aria-label="back to i want you" hidden><span id="ownText">↺ i want you</span></button>
-<input id="ownFile" type="file" accept="audio/*,video/*" hidden>
-<button id="dropbox" class="ui" aria-label="drag audio files here, or tap to choose one">
+<div id="deck" class="ui">
+  <div id="sides" role="group" aria-label="cassette side"><button class="side on" data-side="0">side a</button><span class="slash">/</span><button class="side" data-side="1">side b</button></div>
+  <div id="counter"><span id="cName">i want you</span> · <span id="cTime">00:00</span></div>
+  <button id="own" aria-label="put i want you back on side a" hidden>↺ i want you</button>
+  <button id="mute" aria-label="toggle sound"><span class="bars"><i></i><i></i><i></i></span><span id="muteText">sound on</span></button>
+</div>
+<input id="ownFile" type="file" accept="audio/*,video/*" multiple hidden>
+<button id="dropbox" class="ui" aria-label="drag one or two songs here, one for each side, or tap to choose">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4-4m4 4 4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
   <span id="dzText">drag audio files here</span>
   <small id="dzSub">preferably soul music from the 60s and 70s</small>
 </button>
-<button id="mute" class="ui" aria-label="toggle sound"><span class="bars"><i></i><i></i><i></i></span><span id="muteText">sound on</span></button>
 
 <script type="module">
 import * as THREE from 'three';
@@ -350,7 +359,7 @@ function setPack(reel, R) {
 const LBL = { x0: -4.2, x1: 4.2, y0: -1.45, y1: 2.98, wx: 3.3, wy0: HUBY - 1.05, wy1: HUBY + 1.05 };
 const LABELS = [
   { letter: 'A', title: 'Marvin Gaye — I Want You', note: "'76 · side one" },
-  { letter: 'B', title: 'corner store — block party', note: 'side two' },
+  { letter: 'B', title: '', note: '' },                       // side b comes blank: it's yours to fill
 ];
 function labelTexture(L) {
   const Wc = 2048, Hc = Math.round(Wc * (LBL.y1 - LBL.y0) / (LBL.x1 - LBL.x0));
@@ -1064,24 +1073,6 @@ const SONGS = [
       for (const [ss, m, du] of M) if (ss === s) d.vibe(t, m, sd * du, .9);
     },
   },
-  {
-    name: 'corner store', bpm: 90, swing: .2, keysLP: 2100, choreo: poseHH,
-    play(d, i, t, sd) {
-      const bar = i >> 4, s = i & 15;
-      const ch = [[55, 59, 60, 64], [53, 57, 60, 64], [52, 57, 60, 65], [52, 56, 62, 67]][bar];
-      const root = [45, 38, 41, 40][bar];
-      const kicks = bar % 2 ? [0, 3, 10, 13] : [0, 7, 10];
-      if (kicks.includes(s)) d.kick(t, s === 0 ? 1 : .85);
-      if (s === 4 || s === 12) d.snare(t, 1);
-      if (bar % 2 && (s === 7 || s === 15)) d.snare(t, .14);
-      if (s % 2 === 0 && !(s === 14 && bar % 2)) d.hat(t, s % 4 === 0 ? .3 : .45);
-      if (s === 14 && bar % 2) d.hat(t, .4, true);
-      if (s === 0) d.chord(t, ch, sd * 5, .95); if (s === 6) d.chord(t, ch, sd * 2.5, .7); if (s === 10) d.chord(t, ch, sd * 4, .8);
-      if (s === 0) d.bass(t, root, sd * 4, 1, 'triangle'); if (s === 7) d.bass(t, root, sd * 1.5, .7, 'triangle');
-      if (s === 10) d.bass(t, root + 12, sd * 2, .7, 'triangle'); if (s === 12) d.bass(t, root + 7, sd * 2, .7, 'triangle');
-      if (Math.random() < .45) d.crackle(t + Math.random() * sd);
-    },
-  },
 ];
 
 /* =========================================================================
@@ -1177,13 +1168,14 @@ const st = {
 };
 const ui = {
   hint: document.getElementById('hint'), hintText: document.getElementById('hintText'),
-  cSide: document.getElementById('cSide'), cName: document.getElementById('cName'), cTime: document.getElementById('cTime'), cFrame: document.getElementById('cFrame'),
+  cName: document.getElementById('cName'), cTime: document.getElementById('cTime'),
   mute: document.getElementById('mute'), muteText: document.getElementById('muteText'), sides: [...document.querySelectorAll('.side')],
 };
 const setHint = (txt, show = true) => { ui.hintText.textContent = txt; ui.hint.style.opacity = show ? 1 : 0; };
 
 function play() {
   if (st.mode !== 'idle' || Math.abs(st.sideAnim - st.side) > 0.02) return;
+  if (!curSong()) { setDz('side b is blank', false, 'drag a song here to fill it'); nudge(); return; }
   st.immerse = 0;
   deck.ensure(); deck.insert();
   st.mode = 'opening'; st.t = 0; st.played = 0;
@@ -1198,10 +1190,13 @@ function stop() {
   if (st.immerse > .02) { st.mode = 'returning'; st.t = 0; st.immFrom = st.immerse; return; }   // the world comes back first
   st.mode = 'closing'; st.t = 0; st.openFrom = st.open; st.revealFrom = st.reveal;
 }
-function chooseSide(s) {
-  if (s === st.side && st.mode === 'idle') return;
+function showSide(s) {
   ui.sides.forEach(b => b.classList.toggle('on', +b.dataset.side === s));
-  ui.cSide.textContent = 'side ' + 'ab'[s]; ui.cName.textContent = (s === 0 && ownSong ? ownSong : SONGS[s]).name;
+  ui.cName.textContent = sideName(s);
+}
+function chooseSide(s) {
+  showSide(s);
+  if (s === st.side && st.mode === 'idle') return;
   if (st.mode === 'idle') { st.side = s; st.autoplay = false; }
   else { st.pendingSide = s; st.autoplay = true; stop(); }
 }
@@ -1213,6 +1208,7 @@ ui.mute.addEventListener('click', e => {
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); st.mode === 'idle' ? play() : stop(); }
   if (e.key === 'a' || e.key === 'A') chooseSide(0);
+  if (e.key === 'b' || e.key === 'B') chooseSide(1);
 });
 
 // pointer: hover + tap
@@ -1236,12 +1232,17 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 
 /* =========================================================================
-   your own song: drop an audio or video file anywhere (or pick one). it's decoded right here in the
+   your own songs: drop an audio or video file anywhere (or pick one) and it goes on the side that's
+   showing; drop two and the first fills side a, the second side b. each is decoded right here in the
    browser — nothing is uploaded — the beat is found, the title goes on the label, and they dance to it.
-   "i want you" stays the tape the page opens with; one tap brings it back.
+   a side holds what a 60s or 70s single would: up to 7 minutes. "i want you" stays side a until you
+   replace it, and one tap brings it back.
    ========================================================================= */
-let ownSong = null;
-const curSong = () => (st.side === 0 && ownSong) ? ownSong : SONGS[st.side];
+const MAX_SIDE = 7 * 60;
+const tapes = [null, null];
+const curSong = () => tapes[st.side] || (st.side === 0 ? SONGS[0] : null);
+const nowSong = () => (st.mode !== 'idle' && deck.song) || curSong() || SONGS[0];   // what's in the deck (a blank side still needs a dancer at rest)
+const sideName = s => tapes[s]?.name || (s === 0 ? SONGS[0].name : 'blank');
 
 // tempo + where the beats fall: onset strength (energy jumps, kick band weighted) → autocorrelation for the
 // tempo → a fine comb search over the whole stretch for the exact period and phase.
@@ -1281,50 +1282,77 @@ function analyzeBeat(buf) {
   return { bpm: 60 / period, first };
 }
 
-const ownBtn = document.getElementById('own'), ownText = document.getElementById('ownText'), ownFile = document.getElementById('ownFile');
-const dropbox = document.getElementById('dropbox'), dzText = document.getElementById('dzText');
+const ownBtn = document.getElementById('own'), ownFile = document.getElementById('ownFile');
+const dropbox = document.getElementById('dropbox'), dzText = document.getElementById('dzText'), dzSub = document.getElementById('dzSub');
+const DZ = 'drag audio files here', DZ_SUB = 'preferably soul music from the 60s and 70s';
 let dzTimer = null;
-function setDz(msg, hold = false) {                 // a short status in the box, then back to the invitation
-  clearTimeout(dzTimer); dzText.textContent = msg;
-  if (!hold) dzTimer = setTimeout(() => { dzText.textContent = document.body.classList.contains('dragging') ? 'drop it on the tape' : 'drag audio files here'; }, 2600);
+function setDz(msg, hold = false, sub = DZ_SUB) {     // a short status in the box, then back to the invitation
+  clearTimeout(dzTimer); dzText.textContent = msg; dzSub.textContent = sub;
+  if (!hold) dzTimer = setTimeout(() => { dzText.textContent = document.body.classList.contains('dragging') ? 'drop it on the tape' : DZ; dzSub.textContent = DZ_SUB; }, 3400);
 }
-function setOwn(song) {
-  ownSong = song;
-  labelMats[0].map.dispose();
-  labelMats[0].map = labelTexture(song ? { letter: 'A', title: song.title, note: Math.round(song.bpm * 2) + ' bpm · your tape' } : LABELS[0]);
-  labelMats[0].needsUpdate = true;
-  ownBtn.hidden = !song;
-  if (st.side === 0) { ui.cSide.textContent = song ? 'your tape' : 'side a'; ui.cName.textContent = curSong().name; }
+function nudge() { dropbox.animate([{ transform: 'translateX(-50%)' }, { transform: 'translateX(calc(-50% - 6px))' }, { transform: 'translateX(calc(-50% + 6px))' }, { transform: 'translateX(-50%)' }], { duration: 320 }); }
+function setTape(side, song) {
+  tapes[side] = song;
+  labelMats[side].map.dispose();
+  labelMats[side].map = labelTexture(song ? { letter: 'AB'[side], title: song.title, note: Math.round(song.bpm * 2) + ' bpm · your tape' } : LABELS[side]);
+  labelMats[side].needsUpdate = true;
+  ownBtn.hidden = !tapes[0];
+  showSide(st.pendingSide ?? st.side);
 }
-async function loadOwn(file) {
-  if (!file) return;
+// how long is it? read from the file's header, so a three-hour mix is turned away before it's ever decoded
+const fileLength = file => new Promise(res => {
+  const a = document.createElement('audio'), u = URL.createObjectURL(file); let done = false;
+  const end = d => { if (done) return; done = true; URL.revokeObjectURL(u); a.removeAttribute('src'); res(d); };
+  a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(0);
+  setTimeout(() => end(0), 5000); a.src = u;
+});
+const mins = sec => Math.round(sec / 60);
+async function readSong(file, side, two) {
+  const on = two ? 'side ' + 'ab'[side] + ': ' : '';
   if (!/^(audio|video)\//.test(file.type) && !/\.(mp3|m4a|aac|wav|aiff?|ogg|oga|opus|flac|mp4|m4v|mov|webm)$/i.test(file.name)) {
-    setDz("that one isn't a song or a video"); return; }
-  setDz('listening for the beat…');
-  deck.ensure(); if (!deck.ctx) { setDz("this browser can't play that"); return; }
+    setDz(on + "that's not a song", false, "try an mp3, m4a, wav or mp4"); return null; }
+  const len = await fileLength(file);
+  if (len > MAX_SIDE || (!len && file.size > 250e6)) {
+    setDz(on + 'too long for a 70s side', false, (len ? 'that one runs ' + mins(len) + ' minutes · ' : '') + 'keep it under 7'); return null; }
+  setDz(two ? 'listening to side ' + 'ab'[side] + '…' : 'listening for the beat…', true, ' ');
   let buf = null; try { buf = await deck.ctx.decodeAudioData(await file.arrayBuffer()); } catch (e) {}
-  if (!buf) { setDz("couldn't find any sound in that file"); return; }
+  if (!buf) { setDz(on + 'no sound in that file', false, 'try an mp3, m4a, wav or mp4'); return null; }
+  if (buf.duration > MAX_SIDE) { setDz(on + 'too long for a 70s side', false, 'that one runs ' + mins(buf.duration) + ' minutes · keep it under 7'); return null; }
   await new Promise(r => setTimeout(r, 30));
-  const { bpm, first } = analyzeBeat(buf); setDz('drag audio files here');
+  const { bpm, first } = analyzeBeat(buf);
   const title = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'your song';
-  setOwn({ name: title.toLowerCase(), title, bpm: bpm / 2, choreo: poseRB, buffer: buf, first });
-  if (st.side !== 0) chooseSide(0);
-  if (st.mode !== 'idle') { st.autoplay = true; stop(); }
-  else if (REC || (navigator.userActivation ? navigator.userActivation.hasBeenActive : true)) play();
+  return { name: title.toLowerCase(), title, bpm: bpm / 2, choreo: poseRB, buffer: buf, first };
+}
+async function loadFiles(list) {
+  let files = [...(list || [])].filter(Boolean); if (!files.length) return;
+  const extra = files.length > 2; files = files.slice(0, 2);
+  deck.ensure(); if (!deck.ctx) { setDz("this browser can't play that"); return; }
+  const two = files.length === 2, sides = two ? [0, 1] : [st.pendingSide ?? st.side], got = [];
+  for (let k = 0; k < files.length; k++) { const song = await readSong(files[k], sides[k], two); if (song) got.push([sides[k], song]); }
+  if (!got.length) return;
+  for (const [sd, song] of got) setTape(sd, song);
+  if (extra) setDz('a tape only has two sides', false, 'kept the first two');
+  else if (got.length < files.length) {}                       // the reason the other one was turned away stays up
+  else setDz(two ? 'side a and side b are yours' : DZ, false, two ? 'flip it any time, top right' : DZ_SUB);
+  const s = got[0][0];
+  chooseSide(s);
+  if (st.mode === 'idle' && (REC || (navigator.userActivation ? navigator.userActivation.hasBeenActive : true))) st.autoplay = true;
+  if (st.mode !== 'idle' && st.pendingSide == null) { st.pendingSide = s; st.autoplay = true; stop(); }   // same side, new song: rewind and play it
 }
 dropbox.addEventListener('click', e => { e.stopPropagation(); deck.ensure(); ownFile.click(); });
 dropbox.addEventListener('pointerup', e => e.stopPropagation());
-ownBtn.addEventListener('pointerup', e => e.stopPropagation());
+for (const el of [ownBtn, ui.mute, ...ui.sides]) el.addEventListener('pointerup', e => e.stopPropagation());
 ownBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  if (ownSong) { const was = st.mode !== 'idle'; setOwn(null); if (was) { st.autoplay = true; stop(); } return; }
+  e.stopPropagation(); if (!tapes[0]) return;
+  setTape(0, null);
+  if (st.side === 0 && st.mode !== 'idle') { st.pendingSide = 0; st.autoplay = true; stop(); }
 });
-ownFile.addEventListener('change', () => { loadOwn(ownFile.files[0]); ownFile.value = ''; });
+ownFile.addEventListener('change', () => { loadFiles(ownFile.files); ownFile.value = ''; });
 let dragDepth = 0;
 addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); clearTimeout(dzTimer); dzText.textContent = 'drop it on the tape'; } });
-addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { document.body.classList.remove('dragging'); dzText.textContent = 'drag audio files here'; } });
+addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { document.body.classList.remove('dragging'); dzText.textContent = DZ; } });
 addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
-addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); dzText.textContent = 'drag audio files here'; loadOwn(e.dataTransfer?.files?.[0]); });
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); dzText.textContent = DZ; loadFiles(e.dataTransfer?.files); });
 
 /* =========================================================================
    camera framing
@@ -1412,7 +1440,7 @@ function frame() {
   const dIdle = fitDistance(13.5, 11), dOpen = fitDistance(10.5, 11.6);
   camLook.set(0, lerp(-0.35, GROUND + 2.05, o), 0);   // idle: the cassette sits a little high, clear of the drop box
   camPos.set(st.smx * lerp(1.4, .6, o), lerp(1.6, 1.25, o) - st.smy * lerp(.8, .3, o), lerp(dIdle, dOpen, o));
-  const camSecs = st.mode === 'idle' ? 0 : deck.seconds(), camBeat = camSecs * (deck.bpm || curSong().bpm) / 60;
+  const camSecs = st.mode === 'idle' ? 0 : deck.seconds(), camBeat = camSecs * (deck.bpm || nowSong().bpm) / 60;
   // angle (deg), height, distance — one framing per 16-beat phrase, eased in over the first ~5 beats
   const SHOTS = [[0, 0, 1], [-26, -.25, .92], [22, .55, 1.02], [-10, -.4, .88], [32, .2, .96]];
   const pi = Math.floor(camBeat / 16), pu = camBeat / 16 - pi, cu = easeIO(pu / .34);
@@ -1434,7 +1462,7 @@ function frame() {
   camera.position.copy(camPos); camera.lookAt(camLook);
 
   // ---- tape & reels -----------------------------------------------------
-  const song = curSong();
+  const song = nowSong();
   const v = 1.5;                                      // cm / s of tape travel while playing
   const Rs = Math.sqrt(Math.max(1.4 * 1.4, PACK_FULL * PACK_FULL - 0.004 * (st.played + st.reveal * st.lastLD)));
   const Rt = Math.sqrt(PACK_EMPTY * PACK_EMPTY + 0.004 * st.played);
@@ -1514,7 +1542,6 @@ function frame() {
   // ---- hud --------------------------------------------------------------
   const secs = st.mode === 'idle' ? 0 : deck.seconds();
   ui.cTime.textContent = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
-  ui.cFrame.textContent = String(Math.floor(secs * 12)).padStart(4, '0');
 
   renderer.render(scene, camera);
   if (REC) recUI(dt); else requestAnimationFrame(frame);
@@ -1523,11 +1550,11 @@ function frame() {
 let recDz = 1;
 function recUI(dt) {
   const ui0 = 1 - smooth((st.immerse - .3) / .55);
-  for (const el of document.querySelectorAll('.ui:not(#dropbox):not(#hint), #mute')) el.style.opacity = ui0;
+  for (const el of document.querySelectorAll('.ui:not(#dropbox):not(#hint)')) el.style.opacity = ui0;
   recDz += ((document.body.classList.contains('busy') ? 0 : 1) - recDz) * (1 - Math.exp(-dt * 6));
   dropbox.style.opacity = recDz; ui.hint.style.opacity = 0;
 }
-if (REC) { window.__rec = REC; window.__advance = (n = 1) => { for (let i = 0; i < n; i++) frame(); }; window.__loadOwn = loadOwn; window.__stop = stop; }
+if (REC) { window.__rec = REC; window.__advance = (n = 1) => { for (let i = 0; i < n; i++) frame(); }; window.__loadOwn = f => loadFiles(f instanceof File ? [f] : f); window.__stop = stop; }
 else requestAnimationFrame(frame);
 window.__st = st; window.__deck = deck;
 </script>
