@@ -1,12 +1,22 @@
 <!DOCTYPE html>
+<!--
+  cassette stories
+  © 2026 Sakpase G. All rights reserved.
+  Design, code and choreography by Sakpase G. Not licensed for reuse, copying or redistribution.
+  https://sakpaseg.github.io/cassette-stories/
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="Sakpase G">
+<meta name="copyright" content="© 2026 Sakpase G. All rights reserved.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>cassette stories</title>
 <meta name="description" content="Tap the cassette and its tape unspools into a couple dancing to Marvin Gaye. Or drag in your own song and they'll dance to that.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23efe4cf'/%3E%3Crect x='2' y='4' width='12' height='8' rx='1.5' fill='%235a2f18'/%3E%3Ccircle cx='5.5' cy='8' r='1.6' fill='%23d99a1f'/%3E%3Ccircle cx='10.5' cy='8' r='1.6' fill='%23d99a1f'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Sakpase G">
+<meta name="twitter:creator" content="Sakpase G">
 <meta property="og:url" content="https://sakpaseg.github.io/cassette-stories/">
 <meta property="og:title" content="cassette stories">
 <meta property="og:description" content="Tap the cassette and its tape unspools into a couple dancing to Marvin Gaye. Or drag in your own song and they'll dance to that.">
@@ -42,6 +52,8 @@
   #brand .stripes i{ display:block; height:4px; border-radius:2px; }
   #brand .stripes i:nth-child(1){ background:var(--mustard); } #brand .stripes i:nth-child(2){ background:var(--orange); }
   #brand .stripes i:nth-child(3){ background:var(--rust); } #brand .stripes i:nth-child(4){ background:var(--brown); }
+  #sig{ display:block; margin:7px 0 0 2px; font:400 21px/1 'Reenie Beanie', 'Bradley Hand', cursive; color:#1f2a5a; opacity:.55; transform:rotate(-2deg); transform-origin:left center; text-decoration:none; }
+  #sig:hover{ opacity:.85; }
   #hint{ bottom:34px; left:50%; transform:translateX(-50%); text-align:center; transition:opacity .6s; white-space:nowrap; }
   #hint .dot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--orange); margin-right:10px; vertical-align:1px; animation:pulse 1.8s ease-in-out infinite; }
   @keyframes pulse{ 50%{ transform:scale(1.7); opacity:.45; } }
@@ -82,7 +94,7 @@
   .ui{ transition:opacity 1.6s ease; }
   body.immersed .ui{ opacity:0 !important; pointer-events:none; }
   @media (max-width:640px){
-    #brand{ top:20px; left:20px; } #brand h1{ font-size:26px; } #brand .stripes{ width:130px; margin-top:9px; }
+    #brand{ top:20px; left:20px; } #brand h1{ font-size:26px; } #brand .stripes{ width:130px; margin-top:9px; } #sig{ font-size:18px; margin-top:5px; }
     #deck{ top:20px; right:15px; gap:7px; } .ui, #mute, #own{ font-size:11px; letter-spacing:.04em; } #counter{ max-width:140px; } #hint{ bottom:130px; }
   }
 </style>
@@ -100,6 +112,7 @@
 <header id="brand" class="ui">
   <h1><em>cassette</em> stories</h1>
   <div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <span id="sig" title="© 2026 Sakpase G">by Sakpase G</span>
 </header>
 
 
@@ -108,7 +121,7 @@
 <div id="deck" class="ui">
   <div id="sides" role="group" aria-label="cassette side"><button class="side on" data-side="0">side a</button><span class="slash">/</span><button class="side" data-side="1">side b</button></div>
   <div id="counter"><span id="cName">i want you</span> · <span id="cTime">00:00</span></div>
-  <button id="own" aria-label="put i want you back on side a" hidden>↺ i want you</button>
+  <button id="own" aria-label="remove the song on this side" hidden>× remove song</button>
   <button id="mute" aria-label="toggle sound"><span class="bars"><i></i><i></i><i></i></span><span id="muteText">sound on</span></button>
 </div>
 <input id="ownFile" type="file" accept="audio/*,video/*" multiple hidden>
@@ -381,7 +394,7 @@ function labelTexture(L) {
     const cols = ['#d99a1f', '#cf6a1f', '#a8401c', '#5a2f18'], top = Y(LBL.wy0 - .16), sh = (Hc - top - 18) / cols.length;
     cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, top + i * sh, Wc, sh - 4); });
     g.fillStyle = '#f2e7cf'; g.font = '700 30px "Courier Prime", monospace'; g.textBaseline = 'middle';
-    g.textAlign = 'left'; g.fillText('CASSETTE STORIES  ·  LOW NOISE', 70, top + sh * 3.5 - 2);
+    g.textAlign = 'left'; g.fillText('CASSETTE STORIES  ·  © SAKPASE G', 70, top + sh * 3.5 - 2);
     g.textAlign = 'right'; g.fillText('NORMAL BIAS  120µs', Wc - 70, top + sh * 3.5 - 2);
     // side letter in a ring
     const lx = 118, ly = Y(2.42);
@@ -1193,6 +1206,7 @@ function stop() {
 function showSide(s) {
   ui.sides.forEach(b => b.classList.toggle('on', +b.dataset.side === s));
   ui.cName.textContent = sideName(s);
+  ownBtn.hidden = !tapes[s];                          // "remove song" only where there's one of yours
 }
 function chooseSide(s) {
   showSide(s);
@@ -1236,7 +1250,7 @@ renderer.domElement.addEventListener('pointerup', e => {
    showing; drop two and the first fills side a, the second side b. each is decoded right here in the
    browser — nothing is uploaded — the beat is found, the title goes on the label, and they dance to it.
    a side holds what a 60s or 70s single would: up to 7 minutes. "i want you" stays side a until you
-   replace it, and one tap brings it back.
+   replace it; "remove song" takes yours off and puts it back.
    ========================================================================= */
 const MAX_SIDE = 7 * 60;
 const tapes = [null, null];
@@ -1296,7 +1310,6 @@ function setTape(side, song) {
   labelMats[side].map.dispose();
   labelMats[side].map = labelTexture(song ? { letter: 'AB'[side], title: song.title, note: Math.round(song.bpm * 2) + ' bpm · your tape' } : LABELS[side]);
   labelMats[side].needsUpdate = true;
-  ownBtn.hidden = !tapes[0];
   showSide(st.pendingSide ?? st.side);
 }
 // how long is it? read from the file's header, so a three-hour mix is turned away before it's ever decoded
@@ -1342,10 +1355,12 @@ async function loadFiles(list) {
 dropbox.addEventListener('click', e => { e.stopPropagation(); deck.ensure(); ownFile.click(); });
 dropbox.addEventListener('pointerup', e => e.stopPropagation());
 for (const el of [ownBtn, ui.mute, ...ui.sides]) el.addEventListener('pointerup', e => e.stopPropagation());
-ownBtn.addEventListener('click', e => {
-  e.stopPropagation(); if (!tapes[0]) return;
-  setTape(0, null);
-  if (st.side === 0 && st.mode !== 'idle') { st.pendingSide = 0; st.autoplay = true; stop(); }
+ownBtn.addEventListener('click', e => {             // take your song off the side that's showing
+  e.stopPropagation(); const s = st.pendingSide ?? st.side; if (!tapes[s]) return;
+  if (st.pendingSide === s) st.autoplay = false;
+  setTape(s, null);
+  if (st.side === s && st.mode !== 'idle') stop();
+  setDz('song removed', false, s === 0 ? 'side a is i want you again' : 'side b is blank again');
 });
 ownFile.addEventListener('change', () => { loadFiles(ownFile.files); ownFile.value = ''; });
 let dragDepth = 0;
