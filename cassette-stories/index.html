@@ -1554,7 +1554,8 @@ function recUI(dt) {
   recDz += ((document.body.classList.contains('busy') ? 0 : 1) - recDz) * (1 - Math.exp(-dt * 6));
   dropbox.style.opacity = recDz; ui.hint.style.opacity = 0;
 }
-if (REC) { window.__rec = REC; window.__advance = (n = 1) => { for (let i = 0; i < n; i++) frame(); }; window.__loadOwn = f => loadFiles(f instanceof File ? [f] : f); window.__stop = stop; }
+if (REC) { window.__rec = REC; window.__advance = (n = 1) => { for (let i = 0; i < n; i++) frame(); }; window.__loadOwn = f => loadFiles(f instanceof File ? [f] : f); window.__stop = stop; window.__play = play;
+  window.__cassXY = () => { const v = new THREE.Vector3(0, 1, 0); body.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }; }
 else requestAnimationFrame(frame);
 window.__st = st; window.__deck = deck;
 </script>
