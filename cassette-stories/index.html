@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cassette stories</title>
+<meta name="description" content="Tap the cassette and its tape unspools into a couple dancing to Marvin Gaye. Or drag in your own song and they'll dance to that.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23efe4cf'/%3E%3Crect x='2' y='4' width='12' height='8' rx='1.5' fill='%235a2f18'/%3E%3Ccircle cx='5.5' cy='8' r='1.6' fill='%23d99a1f'/%3E%3Ccircle cx='10.5' cy='8' r='1.6' fill='%23d99a1f'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sakpaseg.github.io/cassette-stories/">
+<meta property="og:title" content="cassette stories">
+<meta property="og:description" content="Tap the cassette and its tape unspools into a couple dancing to Marvin Gaye. Or drag in your own song and they'll dance to that.">
+<meta property="og:image" content="https://sakpaseg.github.io/cassette-stories/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A couple dancing, drawn in one continuous line of cassette tape">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="cassette stories">
+<meta name="twitter:description" content="Tap the cassette and its tape unspools into a couple dancing to Marvin Gaye. Or drag in your own song and they'll dance to that.">
+<meta name="twitter:image" content="https://sakpaseg.github.io/cassette-stories/preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#2a1a10; --mute:#9a8064; --line:#dccbaa; --hub:#d99a1f;
+    --mustard:#d99a1f; --orange:#cf6a1f; --rust:#a8401c; --brown:#5a2f18; --paper:#efe4cf; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:var(--paper); color:var(--ink); overflow:hidden;
+    font-family:'Courier Prime', 'Courier New', monospace; -webkit-font-smoothing:antialiased; }
+  canvas{ display:block; outline:none; }
+  .serif{ font-family:'Fraunces', Georgia, serif; font-variation-settings:'SOFT' 100, 'WONK' 1; }
+  /* film grain + a warm, faded-print vignette */
+  #grain{ position:fixed; inset:0; pointer-events:none; z-index:1; opacity:.11; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .15  0 0 0 0 .05  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  #vignette{ position:fixed; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(120% 95% at 50% 45%, rgba(239,228,207,0) 55%, rgba(150,96,40,.16) 100%); }
+  .ui{ position:fixed; z-index:2; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
+  #brand{ top:26px; left:32px; text-transform:none; letter-spacing:0; }
+  #brand h1{ margin:0; font:600 40px/1 'Fraunces', Georgia, serif; font-variation-settings:'SOFT' 100, 'WONK' 1, 'opsz' 144; color:var(--brown); letter-spacing:-.02em; }
+  #brand h1 em{ font-style:italic; font-weight:500; color:var(--rust); }
+  #brand .stripes{ display:flex; flex-direction:column; gap:3px; margin:12px 0 0; width:210px; }
+  #brand .stripes i{ display:block; height:4px; border-radius:2px; }
+  #brand .stripes i:nth-child(1){ background:var(--mustard); } #brand .stripes i:nth-child(2){ background:var(--orange); }
+  #brand .stripes i:nth-child(3){ background:var(--rust); } #brand .stripes i:nth-child(4){ background:var(--brown); }
+  #hint{ bottom:34px; left:50%; transform:translateX(-50%); text-align:center; transition:opacity .6s; white-space:nowrap; }
+  #hint .dot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--orange); margin-right:10px; vertical-align:1px; animation:pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse{ 50%{ transform:scale(1.7); opacity:.45; } }
+  #counter{ bottom:30px; left:32px; line-height:1.8; font-variant-numeric:tabular-nums; }
+  #counter strong{ color:var(--brown); font-weight:700; }
+  #mute{ all:unset; position:fixed; z-index:2; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); cursor:pointer; bottom:30px; right:32px; display:flex; gap:9px; align-items:center; }
+  #mute:hover{ color:var(--brown); }
+  #mute .bars{ display:flex; gap:2px; align-items:flex-end; height:11px; }
+  #mute .bars i{ width:2px; background:currentColor; height:3px; transition:height .2s; }
+  body.playing #mute:not(.off) .bars i{ animation:eq .9s ease-in-out infinite; }
+  #mute .bars i:nth-child(2){ animation-delay:-.3s !important; } #mute .bars i:nth-child(3){ animation-delay:-.6s !important; }
+  @keyframes eq{ 0%,100%{ height:3px; } 50%{ height:11px; } }
+  #own{ all:unset; position:fixed; z-index:2; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); cursor:pointer; bottom:30px; right:150px; }
+  #own:hover{ color:var(--brown); }
+  #own[hidden]{ display:none; }
+  /* the drop box: a see-through pane of glass on the paper */
+  #dropbox{ all:unset; box-sizing:border-box; position:fixed; z-index:3; left:50%; bottom:28px; transform:translateX(-50%); width:330px; max-width:calc(100% - 40px);
+    padding:13px 18px 12px; border:1.5px dashed rgba(90,47,24,.38); border-radius:14px; background:rgba(255,251,242,.2);
+    -webkit-backdrop-filter:blur(7px) saturate(1.1); backdrop-filter:blur(7px) saturate(1.1); box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 6px 22px rgba(90,47,24,.06);
+    text-align:center; cursor:pointer; color:var(--brown); transition:opacity .6s, background .25s, border-color .25s, transform .25s; }
+  #dropbox svg{ display:block; width:18px; height:18px; margin:0 auto 6px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:.75; }
+  #dzText{ display:block; font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+  #dzSub{ display:block; margin-top:5px; font-size:10.5px; letter-spacing:.04em; text-transform:none; font-style:italic; color:var(--mute); }
+  #dropbox:hover, #dropbox:focus-visible{ background:rgba(255,251,242,.4); border-color:rgba(168,64,28,.6); }
+  body.dragging #dropbox{ background:rgba(255,251,242,.55); border-color:var(--rust); border-style:solid; transform:translateX(-50%) scale(1.06); }
+  body.playing #dropbox{ opacity:0; pointer-events:none; }
+  /* recording mode: every fade is driven frame by frame from script, so nothing runs on the wall clock */
+  /* story recording: keep everything inside instagram's safe area (its header and reply bar cover the edges) */
+  html.story #brand{ top:118px; } html.story #dropbox{ bottom:196px; } html.story #counter, html.story #mute, html.story #own{ bottom:150px; }
+  html.rec *, html.rec *::before, html.rec *::after{ transition:none !important; animation:none !important; }
+  #ytHolder{ position:fixed; left:-9999px; top:0; width:200px; height:113px; pointer-events:none; }
+  .ui, #mute{ transition:opacity 1.6s ease; }
+  body.immersed .ui, body.immersed #mute{ opacity:0 !important; pointer-events:none; }
+  @media (max-width:640px){
+    #brand{ top:20px; left:20px; } #brand h1{ font-size:30px; } #brand .stripes{ width:150px; }
+    #counter{ left:20px; bottom:22px; } #mute{ right:20px; bottom:22px; } #own{ right:20px; bottom:46px; } #dropbox{ bottom:78px; } #hint{ bottom:110px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="grain"></div>
+<div id="vignette"></div>
+
+<header id="brand" class="ui">
+  <h1><em>cassette</em> stories</h1>
+  <div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</header>
+
+
+<div id="hint" class="ui" style="opacity:0"><span class="dot"></span><span id="hintText"></span></div>
+<div id="counter" class="ui"><strong id="cSide">side a</strong> — <span id="cName">i want you</span><br><span id="cTime">00:00</span> · fr <span id="cFrame">0000</span></div>
+<div id="ytHolder" aria-hidden="true"><div id="ytPlayer"></div><div id="ytSfx"></div></div>
+<button id="own" class="ui" aria-label="back to i want you" hidden><span id="ownText">↺ i want you</span></button>
+<input id="ownFile" type="file" accept="audio/*,video/*" hidden>
+<button id="dropbox" class="ui" aria-label="drag audio files here, or tap to choose one">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4-4m4 4 4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+  <span id="dzText">drag audio files here</span>
+  <small id="dzSub">preferably soul music from the 60s and 70s</small>
+</button>
+<button id="mute" class="ui" aria-label="toggle sound"><span class="bars"><i></i><i></i><i></i></span><span id="muteText">sound on</span></button>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =========================================================================
+   small 2d helpers
+   ========================================================================= */
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const mul = (a, s) => [a[0] * s, a[1] * s];
+const len = a => Math.hypot(a[0], a[1]);
+const nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
+const ang = a => Math.atan2(a[1], a[0]);
+const pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+const crs = (a, b) => a[0] * b[1] - a[1] * b[0];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const easeIO = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* =========================================================================
+   cassette dimensions (cm, real C-cassette proportions)
+   ========================================================================= */
+const W = 10.0, H = 6.38, D = 1.2, PT = 0.1;
+const HUBX = 2.13, HUBY = 0.42, HUB_R = 0.95;
+const PACK_FULL = 2.02, PACK_EMPTY = 1.07;
+const ROLLX = 3.86, ROLLY = -2.62, ROLL_R = 0.27;
+const TAPE_W = 0.32, TAPE_T = 0.04;
+const OPEN_SCALE = 0.56;                    // cassette shrinks a little when it becomes the stage
+const OPEN_Y = -3.1;                       // cassette centre on stage
+const GROUND = OPEN_Y + OPEN_SCALE * (H / 2) + 0.85;   // the tape floor line the figures stand on
+
+/* =========================================================================
+   renderer / scene
+   ========================================================================= */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#efe4cf');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 1.0;
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 300);
+
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0xd8c3a0, 0.6));
+const key = new THREE.DirectionalLight(0xffe7c4, 1.55);
+key.position.set(-5, 8, 16);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key);
+
+// soft paper wall that only catches shadows
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.ShadowMaterial({ color: '#5a3a1c', opacity: 0.09 }));
+wall.position.z = -3.2; wall.receiveShadow = true; scene.add(wall);
+
+/* =========================================================================
+   materials
+   ========================================================================= */
+const clearMat = new THREE.MeshPhysicalMaterial({
+  color: '#fff4e4', roughness: 0.07, metalness: 0, transmission: 1, thickness: 0.25, ior: 1.49,
+  attenuationColor: new THREE.Color('#b98a5c'), attenuationDistance: 2.6,
+  clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1, dispersion: 0.35,
+});
+const edgeMat = new THREE.LineBasicMaterial({ color: '#8a6d4f', transparent: true, opacity: 0.34 });
+const hubMat = new THREE.MeshPhysicalMaterial({
+  color: '#dfa024', roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25,
+  sheen: 0.5, sheenColor: new THREE.Color('#ffd98c'), emissive: '#6e3c00', emissiveIntensity: 0.08,
+});
+const whiteMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.42, clearcoat: 0.3 });
+const steelMat = new THREE.MeshStandardMaterial({ color: '#5d6266', metalness: 1, roughness: 0.32 });
+const slotMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.6 });
+const feltMat = new THREE.MeshStandardMaterial({ color: '#dccfb6', roughness: 1 });
+const bronzeMat = new THREE.MeshStandardMaterial({ color: '#b48e55', metalness: 1, roughness: 0.3 });
+// the tape: one material everywhere, in the shell and out in the air. glossy black on the front;
+// the back is the real tape's dull brown oxide side, which is what she is drawn with
+const tapeMat = new THREE.MeshPhysicalMaterial({
+  color: '#ffffff', vertexColors: true, roughness: 0.3, metalness: 0.2, clearcoat: 0.55, clearcoatRoughness: 0.25, side: THREE.DoubleSide,
+});
+
+function packTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); const img = g.createImageData(512, 512); const d = img.data;
+  const ring = []; for (let i = 0; i < 400; i++) ring.push(Math.random());
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+    const dx = x - 256, dy = y - 256, r = Math.hypot(dx, dy);
+    const k = ring[Math.floor(r * 1.4) % 400];
+    const a = Math.atan2(dy, dx);
+    let v = 20 + k * 9 + Math.sin(r * 0.9) * 2.5 + (Math.sin(a * 3 + r * 0.05) > 0.985 ? 10 : 0);
+    const i = (y * 512 + x) * 4; d[i] = v + 3; d[i + 1] = v + 1; d[i + 2] = v; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const packMat = new THREE.MeshStandardMaterial({ map: packTexture(), roughness: 0.4, metalness: 0.25 });
+const packEdgeMat = new THREE.MeshStandardMaterial({ color: '#15110e', roughness: 0.5, metalness: 0.2 });
+
+/* =========================================================================
+   build the cassette
+   ========================================================================= */
+const cass = new THREE.Group();     // positioned / rotated by the state machine
+const body = new THREE.Group();     // hover lift lives here
+cass.add(body); scene.add(cass);
+
+function rrShape(w, h, r, cx = 0, cy = 0) {
+  const s = new THREE.Shape(), x = cx - w / 2, y = cy - h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+  s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+  return s;
+}
+function withEdges(mesh, thresh = 30) {
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, thresh), edgeMat);
+  mesh.add(e); return mesh;
+}
+function shellPart(geo, z) {
+  const m = new THREE.Mesh(geo, clearMat); m.position.z = z; m.castShadow = true;
+  withEdges(m); body.add(m); return m;
+}
+
+// front + back plates
+{
+  const s = rrShape(W, H, 0.3);
+  for (const sx of [-HUBX, HUBX]) { const p = new THREE.Path(); p.absarc(sx, HUBY, 0.6, 0, TAU, true); s.holes.push(p); }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: PT, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 40 });
+  shellPart(geo, D / 2 - PT);
+  shellPart(geo, -D / 2);
+}
+// side walls (U shape, open at the mouth)
+{
+  const t = 0.13, mx = 4.35, x0 = -W / 2, x1 = W / 2, y0 = -H / 2, y1 = H / 2, r = 0.3;
+  const s = new THREE.Shape();
+  s.moveTo(-mx, y0); s.lineTo(x0 + r, y0); s.absarc(x0 + r, y0 + r, r, -Math.PI / 2, -Math.PI, true);
+  s.lineTo(x0, y1 - r); s.absarc(x0 + r, y1 - r, r, Math.PI, Math.PI / 2, true);
+  s.lineTo(x1 - r, y1); s.absarc(x1 - r, y1 - r, r, Math.PI / 2, 0, true);
+  s.lineTo(x1, y0 + r); s.absarc(x1 - r, y0 + r, r, 0, -Math.PI / 2, true);
+  s.lineTo(mx, y0); s.lineTo(mx, y0 + t); s.lineTo(x1 - t, y0 + t); s.lineTo(x1 - t, y1 - t);
+  s.lineTo(x0 + t, y1 - t); s.lineTo(x0 + t, y0 + t); s.lineTo(-mx, y0 + t); s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: D - 2 * PT, bevelEnabled: false, curveSegments: 16 });
+  shellPart(geo, -D / 2 + PT);
+  // mouth pillars between the head / capstan openings
+  for (const x of [-2.45, -1.05, 1.05, 2.45]) {
+    const g = new THREE.BoxGeometry(0.24, 0.36, D - 2 * PT);
+    const m = new THREE.Mesh(g, clearMat); m.position.set(x, y0 + 0.18, 0); m.castShadow = true; withEdges(m); body.add(m);
+  }
+}
+// raised trapezoid at the bottom of each face
+{
+  const y0 = -H / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-3.95, y0 + 0.03); s.lineTo(3.95, y0 + 0.03); s.lineTo(3.12, y0 + 1.62); s.lineTo(-3.12, y0 + 1.62); s.closePath();
+  for (const x of [-2.55, 2.55]) { const p = new THREE.Path(); p.absarc(x, y0 + 0.62, 0.21, 0, TAU, true); s.holes.push(p); }
+  for (const x of [-1.25, 1.25]) { const p = new THREE.Path(); p.moveTo(x - .22, y0 + .4); p.lineTo(x + .22, y0 + .4); p.lineTo(x + .22, y0 + .72); p.lineTo(x - .22, y0 + .72); p.closePath(); s.holes.push(p); }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 });
+  shellPart(geo, D / 2 + 0.02);
+  shellPart(geo, -D / 2 - 0.08);
+}
+// screws (front + back)
+{
+  const head = new THREE.CylinderGeometry(0.16, 0.16, 0.05, 28);
+  const slot = new THREE.BoxGeometry(0.2, 0.03, 0.03);
+  const spots = [[-4.5, 2.72], [4.5, 2.72], [-4.5, -2.72], [4.5, -2.72], [0, -H / 2 + 1.1]];
+  for (const side of [1, -1]) for (const [x, y] of spots) {
+    const g = new THREE.Group();
+    const h = new THREE.Mesh(head, steelMat); h.rotation.x = Math.PI / 2; g.add(h);
+    const a = new THREE.Mesh(slot, slotMat); a.position.z = 0.025; g.add(a);
+    const b = a.clone(); b.rotation.z = Math.PI / 2; g.add(b);
+    const zTop = (y < -2 && Math.abs(x) < 1) ? D / 2 + 0.11 : D / 2 + 0.045;
+    g.position.set(x, y, side * zTop); if (side < 0) g.rotation.y = Math.PI;
+    g.traverse(o => o.isMesh && (o.castShadow = true));
+    body.add(g);
+  }
+}
+// rollers + pins
+for (const sx of [-1, 1]) {
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(ROLL_R, ROLL_R, 0.5, 36), hubMat);
+  r.rotation.x = Math.PI / 2; r.position.set(sx * ROLLX, ROLLY, 0); r.castShadow = true; body.add(r);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, D - 2 * PT, 16), whiteMat);
+  p.rotation.x = Math.PI / 2; p.position.set(sx * ROLLX, ROLLY, 0); body.add(p);
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, D - 2 * PT, 16), whiteMat);
+  g.rotation.x = Math.PI / 2; g.position.set(sx * 1.75, -2.7, 0); body.add(g);
+}
+// pressure pad, spring
+{
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.3), feltMat); pad.position.set(0, -2.76, 0); body.add(pad);
+  const spr = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.035, 0.28), bronzeMat); spr.position.set(0, -2.6, 0); spr.rotation.z = 0.04; body.add(spr);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 0.04), steelMat); shield.position.set(0, -2.6, -0.32); body.add(shield);
+}
+// hubs (yellow, toothed) + tape packs
+function hubGeometry() {
+  const s = new THREE.Shape(); s.absarc(0, 0, HUB_R, 0, TAU, false);
+  const hole = new THREE.Path(); const N = 144;
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * TAU; const m = ((a % (TAU / 6)) + TAU / 6) % (TAU / 6);
+    const tooth = Math.abs(m - TAU / 12) < 0.13 ? 0.11 : 0;
+    const r = 0.44 - tooth;
+    i === 0 ? hole.moveTo(r * Math.cos(a), r * Math.sin(a)) : hole.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  s.holes.push(hole);
+  // six little windows in the hub face
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + TAU / 12; const p = new THREE.Path(); p.absarc(0.69 * Math.cos(a), 0.69 * Math.sin(a), 0.1, 0, TAU, true); s.holes.push(p); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 64 });
+  g.translate(0, 0, -0.3); return g;
+}
+const hubGeo = hubGeometry();
+function makeReel(x) {
+  const g = new THREE.Group(); g.position.set(x, HUBY, 0);
+  const hub = new THREE.Mesh(hubGeo, hubMat); hub.castShadow = true; g.add(hub);
+  const pack = new THREE.Group(); g.add(pack);
+  body.add(g);
+  return { g, hub, pack, r: -1 };
+}
+const reels = [makeReel(-HUBX), makeReel(HUBX)];
+function setPack(reel, R) {
+  if (Math.abs(R - reel.r) < 0.003) return; reel.r = R;
+  reel.pack.children.forEach(c => c.geometry.dispose()); reel.pack.clear();
+  const face = new THREE.RingGeometry(HUB_R - 0.02, R, 120, 1);
+  const f1 = new THREE.Mesh(face, packMat); f1.position.z = TAPE_W / 2;
+  const f2 = new THREE.Mesh(face.clone(), packMat); f2.position.z = -TAPE_W / 2; f2.rotation.y = Math.PI;
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(R, R, TAPE_W, 120, 1, true), packEdgeMat); edge.rotation.x = Math.PI / 2;
+  for (const m of [f1, f2, edge]) { m.castShadow = true; reel.pack.add(m); }
+}
+
+// paper label, the way tapes were labelled in the 70s: cream stock, printed stripes, a window
+// for the reels, and the title written in by hand with a ballpoint
+const LBL = { x0: -4.2, x1: 4.2, y0: -1.45, y1: 2.98, wx: 3.3, wy0: HUBY - 1.05, wy1: HUBY + 1.05 };
+const LABELS = [
+  { letter: 'A', title: 'Marvin Gaye — I Want You', note: "'76 · side one" },
+  { letter: 'B', title: 'corner store — block party', note: 'side two' },
+];
+function labelTexture(L) {
+  const Wc = 2048, Hc = Math.round(Wc * (LBL.y1 - LBL.y0) / (LBL.x1 - LBL.x0));
+  const c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const g = c.getContext('2d');
+  const X = x => (x - LBL.x0) / (LBL.x1 - LBL.x0) * Wc, Y = y => (LBL.y1 - y) / (LBL.y1 - LBL.y0) * Hc;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const noise = (() => { const n = document.createElement('canvas'); n.width = n.height = 256; const q = n.getContext('2d'), im = q.createImageData(256, 256);
+    for (let i = 0; i < im.data.length; i += 4) { const v = 120 + Math.random() * 135; im.data[i] = v; im.data[i + 1] = v * .96; im.data[i + 2] = v * .88; im.data[i + 3] = 22; }
+    q.putImageData(im, 0, 0); return n; })();
+  const draw = () => {
+    g.clearRect(0, 0, Wc, Hc);
+    // paper, a little yellowed toward the edges
+    rr(0, 0, Wc, Hc, 34); g.save(); g.clip();
+    g.fillStyle = '#f2e7cf'; g.fillRect(0, 0, Wc, Hc);
+    const age = g.createRadialGradient(Wc / 2, Hc / 2, Hc * .3, Wc / 2, Hc / 2, Wc * .62);
+    age.addColorStop(0, 'rgba(214,180,120,0)'); age.addColorStop(1, 'rgba(196,150,86,.35)'); g.fillStyle = age; g.fillRect(0, 0, Wc, Hc);
+    g.fillStyle = g.createPattern(noise, 'repeat'); g.fillRect(0, 0, Wc, Hc);
+    // stripes: mustard, orange, rust, brown across the lower band, wrapping up the right edge
+    const cols = ['#d99a1f', '#cf6a1f', '#a8401c', '#5a2f18'], top = Y(LBL.wy0 - .16), sh = (Hc - top - 18) / cols.length;
+    cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, top + i * sh, Wc, sh - 4); });
+    g.fillStyle = '#f2e7cf'; g.font = '700 30px "Courier Prime", monospace'; g.textBaseline = 'middle';
+    g.textAlign = 'left'; g.fillText('CASSETTE STORIES  ·  LOW NOISE', 70, top + sh * 3.5 - 2);
+    g.textAlign = 'right'; g.fillText('NORMAL BIAS  120µs', Wc - 70, top + sh * 3.5 - 2);
+    // side letter in a ring
+    const lx = 118, ly = Y(2.42);
+    g.strokeStyle = '#4a2a17'; g.lineWidth = 6; g.beginPath(); g.arc(lx, ly, 56, 0, TAU); g.stroke();
+    g.fillStyle = '#4a2a17'; g.textAlign = 'center'; g.font = '700 italic 74px "Fraunces", Georgia, serif'; g.fillText(L.letter, lx, ly + 4);
+    // ruled writing lines, then the handwriting
+    g.strokeStyle = 'rgba(90,47,24,.35)'; g.lineWidth = 3;
+    for (const y of [2.12, 1.72]) { g.beginPath(); g.moveTo(210, Y(y)); g.lineTo(Wc - 320, Y(y)); g.stroke(); }
+    g.save(); g.translate(240, Y(2.12) - 14); g.rotate(-.012);
+    g.fillStyle = '#1f2a5a'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '150px "Reenie Beanie", "Bradley Hand", cursive';
+    const tw = g.measureText(L.title).width, maxW = Wc - 600;
+    if (tw > maxW) g.font = Math.max(70, Math.floor(150 * maxW / tw)) + 'px "Reenie Beanie", "Bradley Hand", cursive';
+    g.fillText(L.title, 0, 0); g.restore();
+    g.fillStyle = '#1f2a5a'; g.font = '96px "Reenie Beanie", "Bradley Hand", cursive'; g.textAlign = 'left'; g.fillText(L.note, 260, Y(1.72) - 12);
+    // printed corner mark
+    g.fillStyle = '#4a2a17'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.font = '700 italic 92px "Fraunces", Georgia, serif'; g.fillText('C·60', Wc - 70, Y(2.4));
+    g.font = '400 30px "Courier Prime", monospace'; g.fillText('30 MIN EACH SIDE', Wc - 72, Y(1.95));
+    // window: printed frame, then punch it out
+    const wx0 = X(-LBL.wx), wx1 = X(LBL.wx), wy0 = Y(LBL.wy1), wy1 = Y(LBL.wy0);
+    rr(wx0 - 14, wy0 - 14, wx1 - wx0 + 28, wy1 - wy0 + 28, 70); g.fillStyle = '#4a2a17'; g.fill();
+    g.globalCompositeOperation = 'destination-out'; rr(wx0, wy0, wx1 - wx0, wy1 - wy0, 60); g.fill(); g.globalCompositeOperation = 'source-over';
+    g.restore();
+    tex.needsUpdate = true;
+  };
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  draw();
+  if (document.fonts) Promise.all(['150px "Reenie Beanie"', 'italic 700 74px "Fraunces"', '700 30px "Courier Prime"', '30px "Courier Prime"'].map(f => document.fonts.load(f))).then(draw, draw);
+  return tex;
+}
+const labelMats = [];
+LABELS.forEach((L, i) => {
+  const side = i === 0 ? 1 : -1;
+  const mat = labelMats[i] = new THREE.MeshStandardMaterial({ map: labelTexture(L), alphaTest: .5, roughness: .88, metalness: 0 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(LBL.x1 - LBL.x0, LBL.y1 - LBL.y0), mat);
+  m.position.set(0, (LBL.y0 + LBL.y1) / 2, side * (D / 2 + 0.023)); if (side < 0) m.rotation.y = Math.PI;
+  m.receiveShadow = true; body.add(m);
+});
+
+/* =========================================================================
+   the tape ribbon (a real flat ribbon: 4 faces, twisted, shaded)
+   ========================================================================= */
+const TAPE_BLACK = new THREE.Color('#120f0d').toArray(), TAPE_BROWN = new THREE.Color('#5b3522').toArray();
+class Ribbon {
+  constructor(max) {
+    this.max = max;
+    const g = this.geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(max * 8 * 3); this.nor = new Float32Array(max * 8 * 3); this.col = new Float32Array(max * 8 * 4); this.uv = new Float32Array(max * 8 * 2); this.grain = 0;
+    g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
+    const idx = new Uint32Array((max - 1) * 24); let k = 0;
+    for (let i = 0; i < max - 1; i++) for (let f = 0; f < 4; f++) {
+      const a = (i * 4 + f) * 2, b = a + 1, c = ((i + 1) * 4 + f) * 2, d = c + 1;
+      idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = b; idx[k++] = d; idx[k++] = c;
+    }
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    this.mesh = new THREE.Mesh(g, tapeMat); this.mesh.frustumCulled = false; this.mesh.castShadow = false;   // the loose tape and dancers cast no ghost on the wall
+  }
+  // pts: [[x,y,z]...], mask: 0 inside shell .. 1 out in the air, inAxis: shell z axis in world
+  // pts may carry [.., twist, thread]: twist ±π/2 = lying flat to the lens (+ glossy black side, − brown oxide side)
+  update(pts, mask, inAxis, phase, cam, alpha) {
+    const n = Math.min(pts.length, this.max), P = this.pos, Nn = this.nor, Cl = this.col;
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+      if (i > 0) s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]);
+      let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      const m = mask[i];
+      let cx = cam.x - p[0], cy = cam.y - p[1], cz = cam.z - p[2]; const cl = Math.hypot(cx, cy, cz) || 1; cx /= cl; cy /= cl; cz /= cl;
+      let wx = inAxis.x * (1 - m) + cx * m, wy = inAxis.y * (1 - m) + cy * m, wz = inAxis.z * (1 - m) + cz * m;
+      const wd = wx * tx + wy * ty + wz * tz; wx -= tx * wd; wy -= ty * wd; wz -= tz * wd;
+      const wl = Math.hypot(wx, wy, wz) || 1; wx /= wl; wy /= wl; wz /= wl;
+      // n = t x w
+      const nx = ty * wz - tz * wy, ny = tz * wx - tx * wz, nz = tx * wy - ty * wx;
+      const q = s - phase;
+      const tw = p[3] || 0, thr = p[4] || 0, wob = 0.32 + 0.26 * Math.sin(0.9 * q) + 0.13 * Math.sin(2.3 * q + 1.7) + 0.07 * Math.sin(5.1 * q + 0.4);
+      const th = m * (tw + (1 - Math.abs(tw) / (Math.PI / 2)) * (1 - .85 * thr) * wob), br = m * clamp(-tw / (Math.PI / 2));
+      const c = Math.cos(th), si = Math.sin(th);
+      const ux = nx * c + wx * si, uy = ny * c + wy * si, uz = nz * c + wz * si;     // thickness dir
+      const vx = -nx * si + wx * c, vy = -ny * si + wy * c, vz = -nz * si + wz * c;  // width dir
+      const fl = m * Math.abs(tw) / (Math.PI / 2), ht = TAPE_T / 2, hw = TAPE_W / 2 * (1 - .5 * fl), uu = s / 1.4 + this.grain * 7;
+      const C = (su, sv) => [p[0] + ux * ht * su + vx * hw * sv, p[1] + uy * ht * su + vy * hw * sv, p[2] + uz * ht * su + vz * hw * sv];
+      const quads = [
+        [C(1, 1), C(1, -1), [ux, uy, uz]],
+        [C(-1, -1), C(-1, 1), [-ux, -uy, -uz]],
+        [C(-1, 1), C(1, 1), [vx, vy, vz]],
+        [C(1, -1), C(-1, -1), [-vx, -vy, -vz]],
+      ];
+      for (let f = 0; f < 4; f++) {
+        const base = ((i * 4 + f) * 2) * 3, [v0, v1, nn] = quads[f];
+        P[base] = v0[0]; P[base + 1] = v0[1]; P[base + 2] = v0[2];
+        P[base + 3] = v1[0]; P[base + 4] = v1[1]; P[base + 5] = v1[2];
+        Nn[base] = Nn[base + 3] = nn[0]; Nn[base + 1] = Nn[base + 4] = nn[1]; Nn[base + 2] = Nn[base + 5] = nn[2];
+        const b = f === 1 ? br : 0, ub = ((i * 4 + f) * 2) * 2, cr = f < 2 && fl > .5;
+        this.uv[ub] = this.uv[ub + 2] = uu;
+        const hide = f >= 2 && fl > .5;                    // on a drawn stroke the tape's edges vanish (no outline)
+        this.uv[ub + 1] = cr ? (f === 0 ? .49 : .01) : hide ? .002 : .75; this.uv[ub + 3] = cr ? (f === 0 ? .01 : .49) : hide ? .002 : .75;
+        const cb = ((i * 4 + f) * 2) * 4; for (let c = 0; c < 3; c++) Cl[cb + c] = Cl[cb + 4 + c] = lerp(TAPE_BLACK[c], TAPE_BROWN[c], b);
+        Cl[cb + 3] = Cl[cb + 7] = alpha ? alpha[i] : 1;
+      }
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.geo.attributes.uv.needsUpdate = true;
+    this.geo.setDrawRange(0, Math.max(0, n - 1) * 24);
+  }
+}
+const ribbon = new Ribbon(5200);
+scene.add(ribbon.mesh);
+
+/* =========================================================================
+   figures: forward kinematics → one continuous outline (euler tour)
+   two builds so the couple reads as a couple: 'fem' and 'masc'
+   ========================================================================= */
+const STYLES = {
+  fem:  { hip: .3, waist: .16, chest: .25, sh: .07, thigh: .12, knee: .062, calf: .075, ankle: .048, el: .052, wrist: .042, hand: .07, toe: .04, heel: .045, neck: .055, headR: .52, shw: .56, hipw: .36 },
+  masc: { hip: .26, waist: .23, chest: .37, sh: .085, thigh: .14, knee: .072, calf: .085, ankle: .055, el: .065, wrist: .05, hand: .08, toe: .055, heel: .05, neck: .07, headR: .56, shw: .7, hipw: .36 },
+};
+function makeSkeleton(s) {
+  const E = [['pel', 'waist', s.hip, s.waist], ['waist', 'chest', s.waist, s.chest], ['chest', 'neck', s.neck, s.neck], ['neck', 'head', s.neck, s.neck]];
+  for (const k of ['L', 'R']) {
+    E.push(['chest', 'so' + k, s.chest * .7, s.sh], ['so' + k, 'el' + k, s.sh, s.el], ['el' + k, 'wr' + k, s.el, s.wrist], ['wr' + k, 'ha' + k, s.wrist, s.hand * .85],
+      ['pel', 'hi' + k, s.hip * .8, s.thigh], ['hi' + k, 'th' + k, s.thigh, s.thigh * .94], ['th' + k, 'kn' + k, s.thigh * .94, s.knee],
+      ['kn' + k, 'cf' + k, s.knee, s.calf], ['cf' + k, 'an' + k, s.calf, s.ankle], ['an' + k, 'to' + k, s.ankle, s.toe], ['an' + k, 'he' + k, s.ankle * .9, s.heel]);
+  }
+  const WID = {}, ADJ = {};
+  for (const [a, b, wa, wb] of E) { WID[a + '>' + b] = [wa, wb]; WID[b + '>' + a] = [wb, wa]; (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); }
+  const CAP = { head: s.headR, haL: s.hand, haR: s.hand, toL: s.toe, toR: s.toe, heL: s.heel, heR: s.heel };
+  return { WID, ADJ, CAP };
+}
+const SK = { fem: makeSkeleton(STYLES.fem), masc: makeSkeleton(STYLES.masc) };
+
+// pose: angles in degrees. yaw 0 = facing +x (right), 180 = facing left, -90 = facing the viewer.
+// sh/el/hp/kn are flexion in the body's own forward plane; ab / spread swing limbs out to the side.
+const P0 = { x: 0, z: 0, drop: 0, sway: 0, shift: 0, side: 0, twist: 0, hside: 0, yaw: 0, hop: 0, lean: 0, bend: 0, head: 0, sc: 1, wr: 10, spread: 5,
+  shL: 8, elL: 14, abL: 8, shR: 8, elR: 14, abR: 8, hpL: 0, knL: 0, hpR: 0, knR: 0 };
+const mk = o => Object.assign({}, P0, o);
+
+// a direction in the body frame [forward, up, side]: start pointing down, swing forward by a, out to the side by ab
+const bdir = (a, ab, side) => [Math.sin(a) * Math.cos(ab), -Math.cos(a) * Math.cos(ab), side * Math.sin(ab)];
+const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+
+// bone lengths: compact, caricatured — short spine, wide shoulders, like the reference
+const BONE = { th: 1.42, sh: 1.36, wa: .6, ch: .9, nk: .26, hd: .56, ua: 1.02, fa: .86, hn: .26 };
+// 3d skeleton in the world. the pose's angles place the feet; then the pelvis carries the weight
+// (drop = sink, sway = toward a foot, shift = forward/back) and the legs bend to keep the feet planted.
+// ik: { L: [x, y, z, w], R: [...] } hand targets in the world.
+function fk(p, s, ik) {
+  const L = BONE, yaw = p.yaw * D2R, cy = Math.cos(yaw), sy = Math.sin(yaw), B = {};
+  for (const k of ['L', 'R']) {
+    const side = k === 'L' ? 1 : -1, hp = p['hp' + k] * D2R, kn = p['kn' + k] * D2R, spr = p.spread * D2R;
+    const hip = [0, -.08, side * s.hipw]; B['hi' + k] = hip;
+    const td = bdir(hp, spr, side), sd = bdir(hp - kn, spr * .5, side);
+    B['kn' + k] = add3(hip, td, L.th); B['an' + k] = add3(B['kn' + k], sd, L.sh);
+    const pitch = .38 * (hp - kn), turn = 14 * D2R;
+    const fd = [Math.cos(pitch) * Math.cos(turn), Math.sin(pitch), side * Math.sin(turn)];
+    B['to' + k] = add3(B['an' + k], fd, .46); B['he' + k] = add3(add3(B['an' + k], fd, -.15), [0, -.035, 0]);
+  }
+  let minY = Infinity;
+  for (const k of ['L', 'R']) minY = Math.min(minY, B['an' + k][1] - s.ankle, B['to' + k][1] - s.toe, B['he' + k][1] - s.heel);
+  const dy = -minY + p.hop;
+  const po = [p.shift || 0, -(p.drop || 0), p.sway || 0];
+  for (const k of ['L', 'R']) {                       // legs: hip moves, ankle stays → solve the knee
+    const side = k === 'L' ? 1 : -1, H = add3(B['hi' + k], po); B['hi' + k] = H;
+    let A = B['an' + k]; const v = s3(A, H), dist = l3(v) || 1e-6, e1 = m3(v, 1 / dist), mx = L.th + L.sh - .01;
+    if (dist > mx) { const lift = add3(H, e1, mx), dl = s3(lift, A); B['an' + k] = A = lift; B['to' + k] = add3(B['to' + k], dl); B['he' + k] = add3(B['he' + k], dl); }
+    const d = Math.min(dist, mx);
+    let pole = [1, 0, side * .25]; pole = s3(pole, m3(e1, d3(pole, e1))); pole = n3(pole);
+    const al = Math.acos(clamp((L.th * L.th + d * d - L.sh * L.sh) / (2 * L.th * d), -1, 1));
+    const K = add3(add3(H, e1, L.th * Math.cos(al)), pole, L.th * Math.sin(al));
+    B['kn' + k] = K; B['th' + k] = mid3(H, K); B['cf' + k] = add3(K, s3(A, K), .3);
+  }
+  const l = p.lean * D2R, lm = (p.lean + p.bend / 2) * D2R, l2 = (p.lean + p.bend) * D2R;
+  // the spine curves sideways (side) as well as forward, and the shoulders turn against the hips (twist)
+  const sb = (p.side || 0) * D2R, tw = (p.twist || 0) * D2R, hs = (p.hside || 0) * D2R;
+  const sp = (a, sd) => [Math.sin(a) * Math.cos(sd), Math.cos(a) * Math.cos(sd), Math.sin(sd)];
+  const rotY = (v, a) => [v[0] * Math.cos(a) - v[2] * Math.sin(a), v[1], v[0] * Math.sin(a) + v[2] * Math.cos(a)];
+  B.pel = po;
+  B.waist = add3(po, sp(l, sb * .45), L.wa);
+  B.chest = add3(B.waist, sp(lm, sb), L.ch);
+  B.neck = add3(B.chest, sp(l2, sb * 1.1), L.nk);
+  const lh = l2 + p.head * D2R;
+  B.head = add3(B.neck, sp(lh, sb * .6 + hs), L.hd);
+  for (const k of ['L', 'R']) {
+    const side = k === 'L' ? 1 : -1, ab = p['ab' + k] * D2R;
+    B['so' + k] = add3(B.chest, rotY([-.1 * Math.sin(l2), -.1 * Math.cos(l2) - side * s.shw * Math.sin(sb), side * s.shw * Math.cos(sb)], tw));
+    const a1 = -l2 + p['sh' + k] * D2R, a2 = a1 + p['el' + k] * D2R;
+    B['el' + k] = add3(B['so' + k], rotY(bdir(a1, ab, side), tw), L.ua);
+    B['wr' + k] = add3(B['el' + k], rotY(bdir(a2, ab * .5, side), tw), L.fa);
+    B['ha' + k] = add3(B['wr' + k], rotY(bdir(a2 + p.wr * D2R, ab * .4, side), tw), L.hn);
+  }
+  const N = {};
+  for (const k in B) { const [f, u, sd] = B[k]; N[k] = [p.x + (f * cy + sd * sy) * p.sc, (u + dy) * p.sc, p.z + (-f * sy + sd * cy) * p.sc]; }
+  // reach: two-bone ik in 3d (elbows hang down and out), blended over the hand-drawn pose
+  const sideW = [sy, 0, cy];
+  for (const k of ['L', 'R']) {
+    const T = ik && ik[k]; if (!T || T[3] < .001) continue;
+    const sg = k === 'L' ? 1 : -1, L1 = L.ua * p.sc, L2 = (L.fa + L.hn) * p.sc, S = N['so' + k], v = s3(T, S), dist = l3(v) || 1e-6;
+    const d = clamp(dist, .3, L1 + L2 - .03), e1 = m3(v, 1 / dist);
+    let pole = add3([0, -1, 0], sideW, .6 * sg); pole = s3(pole, m3(e1, d3(pole, e1))); pole = l3(pole) < 1e-4 ? [0, 0, 1] : n3(pole);
+    const al = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+    const e = add3(add3(S, e1, L1 * Math.cos(al)), pole, L1 * Math.sin(al));
+    const fd = n3(s3(add3(S, e1, d), e)), w = add3(e, fd, L.fa * p.sc), h = add3(w, fd, L.hn * p.sc), t = T[3];
+    const mix = (A, Bp) => [0, 1, 2].map(i => lerp(A[i], Bp[i], t));
+    N['el' + k] = mix(N['el' + k], e); N['wr' + k] = mix(N['wr' + k], w); N['ha' + k] = mix(N['ha' + k], h);
+  }
+  N._F = [cy, 0, -sy];   // the way the body faces, in the world
+  return N;
+}
+
+/* continuous line art: the tape comes off the floor line, traces the whole outer contour of a
+   dancer in one unbroken pass (head included) and drops back to the floor. the contour is the
+   silhouette of soft body shapes seen from wherever the camera is, so it redraws itself as the
+   view turns. the tape lies flat to the lens all the way round: one even line, no twisting. */
+const s3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const m3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const d3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const l3 = a => Math.hypot(a[0], a[1], a[2]);
+const n3 = a => m3(a, 1 / (l3(a) || 1));
+const mid3 = (a, b) => m3(add3(a, b), .5);
+
+// gesture line, after loooop's "moving nature": the line doesn't outline the body, it rides it.
+// up one leg, the torso as one narrow loop, each arm a slim loop out and back, the head a single
+// round knot, down the other leg and back onto the horizon. half-widths per joint:
+const GEST = {
+  fem:  { pel: .2, waist: .17, chest: .2, so: .07, el: .06, wr: .05, hand: .055, neck: .05, head: .33 },
+  masc: { pel: .2, waist: .2, chest: .24, so: .08, el: .07, wr: .055, hand: .06, neck: .06, head: .35 },
+};
+const GLOSS = (s, k = 1) => .5 * Math.sin(s * 2.1 - elapsed * 1.5 + k) + .18 * Math.sin(s * 5.3 + elapsed * .9);
+function figPath(N, style, props, R, tilt, dir, sgn) {
+  const G = GEST[style] || GEST.masc, fw = [R[2], 0, -R[0]], U = [0, 1, 0], zc = d3(N.pel, fw);
+  const P = k => [d3(N[k], R) * dir, N[k][1]];
+  const nrm2 = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+  // the centre-line tour of the upper body, starting and ending at the pelvis
+  const seq = [], push = (p, w, cap = 0) => seq.push({ p, w, cap });
+  const [aFirst, aLast] = P('soL')[0] <= P('soR')[0] ? ['L', 'R'] : ['R', 'L'];
+  const arm = k => { push(P('so' + k), G.so); push(P('el' + k), G.el); push(P('wr' + k), G.wr); push(P('ha' + k), G.hand, 1);
+    push(P('wr' + k), G.wr); push(P('el' + k), G.el); push(P('so' + k), G.so); push(P('chest'), G.chest); };
+  push(P('pel'), G.pel); push(P('waist'), G.waist); push(P('chest'), G.chest);
+  arm(aFirst);
+  const nk = P('neck'), hd = P('head'), hc = [lerp(nk[0], hd[0], .72), lerp(nk[1], hd[1], .72)];
+  push(nk, G.neck); push(hc, G.head, 2); push(nk, G.neck); push(P('chest'), G.chest);
+  arm(aLast);
+  push(P('waist'), G.waist); push(P('pel'), G.pel);
+  const tour = [];
+  for (let i = 0; i < seq.length; i++) {
+    const S = seq[i], a = seq[Math.max(0, i - 1)].p, b = seq[Math.min(seq.length - 1, i + 1)].p;
+    const dIn = nrm2([S.p[0] - a[0], S.p[1] - a[1]]), dOut = nrm2([b[0] - S.p[0], b[1] - S.p[1]]);
+    if (S.cap) {                                   // round the tip: hands a small turn, the head a full knot
+      const r = S.w, del = S.cap === 2 ? Math.asin(Math.min(.9, G.neck / r)) : Math.PI / 2;
+      const a0 = Math.atan2(dIn[1], dIn[0]), n = S.cap === 2 ? 30 : 9;
+      for (let j = 0; j <= n; j++) { const t = (Math.PI - del) * (1 - 2 * j / n); tour.push([S.p[0] + r * Math.cos(a0 + t), S.p[1] + r * Math.sin(a0 + t)]); }
+      continue;
+    }
+    let d = i === 0 ? dOut : i === seq.length - 1 ? dIn : nrm2([dIn[0] + dOut[0], dIn[1] + dOut[1]]);
+    tour.push([S.p[0] - d[1] * S.w, S.p[1] + d[0] * S.w]);
+  }
+  // legs are single lines: in from the floor at the leading toe, out at the trailing toe
+  const xL = P('anL')[0] <= P('anR')[0], near = xL ? 'L' : 'R', far = xL ? 'R' : 'L';
+  const toe = k => { const t = P('to' + k); return [t[0], 0]; };
+  let C = [toe(near), P('an' + near), P('kn' + near), P('hi' + near), ...tour, P('hi' + far), P('kn' + far), P('an' + far), toe(far)];
+  // flow: chaikin twice, then relax — a drawn line, no corners
+  for (let it = 0; it < 2; it++) { const o = [C[0]]; for (let i = 0; i < C.length - 1; i++) { const a = C[i], b = C[i + 1];
+    o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } o.push(C[C.length - 1]); C = o; }
+  for (let it = 0; it < 2; it++) for (let i = 1; i < C.length - 1; i++) for (let c = 0; c < 2; c++) C[i][c] = C[i][c] * .5 + (C[i - 1][c] + C[i + 1][c]) * .25;
+  // the tape isn't pressed flat to the glass: it rolls gently along its length, so the light slides
+  // over it in glossy bands just like the tape coming off the reels
+  const tw = sgn * Math.PI / 2; let sl = 0;
+  return C.map(([u, v], i) => { if (i) sl += Math.hypot(u - C[i - 1][0], v - C[i - 1][1]);
+    const q = add3(add3(m3(R, u * dir), U, Math.max(v, 0)), fw, zc); return [q[0], q[1], q[2], tw + GLOSS(sl, sgn), 0]; });
+}
+
+/* =========================================================================
+   choreography (beats). two loops of 16 beats each.
+   ========================================================================= */
+function mixPose(a, b, t) { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * t; return o; }
+function keyIndex(keys, b, L) {
+  b = ((b % L) + L) % L; let i = 0;
+  for (let j = 0; j < keys.length; j++) if (keys[j][0] <= b) i = j;
+  const t0 = keys[i][0], t1 = i + 1 < keys.length ? keys[i + 1][0] : keys[0][0] + L;
+  return { i, t: clamp((b - t0) / Math.max(1e-6, t1 - t0)) };
+}
+// fluid: catmull-rom through the keys (no dead stops on every key)
+function flow(keys, b, L) {
+  const n = keys.length, { i, t } = keyIndex(keys, b, L), K = j => keys[((j % n) + n) % n][1];
+  const p0 = K(i - 1), p1 = K(i), p2 = K(i + 1), p3 = K(i + 2), u = t * .35 + smooth(t) * .65;
+  const cr = (a, b_, c, d) => .5 * (2 * b_ + (-a + c) * u + (2 * a - 5 * b_ + 4 * c - d) * u * u + (-a + 3 * b_ - 3 * c + d) * u * u * u);
+  if (typeof p1 === 'number') return cr(p0, p1, p2, p3);
+  const o = {}; for (const k in p1) o[k] = cr(p0[k], p1[k], p2[k], p3[k]); return o;
+}
+// punchy: hit the pose early in the beat with a little overshoot
+function hit(keys, b, L, snap = .45) {
+  const n = keys.length, { i, t } = keyIndex(keys, b, L);
+  let u = clamp(t / snap); const c1 = 1.1; u = 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+  const a = keys[i][1], c = keys[(i + 1) % n][1];
+  return typeof a === 'number' ? lerp(a, c, u) : mixPose(a, c, u);
+}
+
+// weighted blend of reach targets → [x, y, w]
+function reachTo(list) {
+  let W = 0, x = 0, y = 0, z = 0;
+  for (const [pt, w] of list) { if (w <= 0) continue; W += w; x += pt[0] * w; y += pt[1] * w; z += pt[2] * w; }
+  return W > 0 ? [x / W, y / W, z / W, Math.min(1, W)] : null;
+}
+const beyond = (from, to, k) => add3(to, n3(s3(to, from)), k);   // a point just past `to`, i.e. around the partner
+
+/* "after hours" — built from the reference's own phrasing (one 16-beat loop ≈ its 13s cycle):
+   0–5   close embrace, low and leaning in, the couple slowly turns half way round, stepping on the beat
+   5–6.5 she spins out under their joined hands
+   6.5–8 apart: both groove, shoulders and hips turning on every beat
+   8–9.5 hands held, leaning away from each other — the counterbalance
+   9.6–11 he reels her back in, she spins the other way
+   11–16 embrace again; the turn completes (his back to us at the middle), landing where it started */
+// a slow-jam spin: eases in, glides, eases out. no snap
+const easeS = t => .5 - .5 * Math.cos(Math.PI * clamp(t));
+function poseRB(b) {
+  const bb = ((b % 16) + 16) % 16, down = 0.5 + 0.5 * Math.cos(TAU * b), alt = Math.sin(Math.PI * b);
+  const seg = (a, z) => smooth((bb - a) / (z - a));
+  const phi = bb < 5 ? 170 * easeIO(bb / 5) : bb < 11 ? 170 + 10 * seg(5, 11) : 180 + 180 * easeIO((bb - 11) / 5);
+  const sep = bb < 5 ? 0 : bb < 6.5 ? seg(5, 6.5) : bb < 9.6 ? 1 : bb < 11 ? 1 - seg(9.6, 11) : 0;
+  const pull = bb < 7.8 ? 0 : bb < 8.5 ? seg(7.8, 8.5) : bb < 9.4 ? 1 : bb < 9.9 ? 1 - seg(9.4, 9.9) : 0;
+  const spin = bb >= 4.6 && bb < 6.8 ? 360 * easeS((bb - 4.6) / 2.2) : bb >= 9.3 && bb < 11.3 ? -360 * easeS((bb - 9.3) / 2) : 0;
+  const lifted = Math.max(bb >= 4.8 && bb < 6.8 ? Math.sin(Math.PI * (bb - 4.8) / 2) : 0, bb >= 9.4 && bb < 11.2 ? Math.sin(Math.PI * (bb - 9.4) / 1.8) : 0);
+  const hold = clamp((bb - 4.6) / .5) * clamp((11.3 - bb) / .5);
+  const grooveW = sep * (1 - pull), r = lerp(.88, 1.35, sep), c = Math.cos(phi * D2R);
+
+  // her: embrace / groove / pull-away shapes
+  const AE = mk({ lean: 10, bend: 9, head: 10, shL: 100, elL: 40, abL: 20, shR: 95, elR: 45, abR: 20, hpL: 30, knL: 50, hpR: 22, knR: 40, spread: 12 });
+  const AG = mk({ lean: 3, bend: 6, head: -8, shL: 28, elL: 80, abL: 25, shR: 14, elR: 95, abR: 18, wr: 20, hpL: 28, knL: 44, hpR: 16, knR: 34, spread: 12 });
+  const AP = mk({ lean: -16, bend: -8, head: -14, shL: 20, elL: 70, abL: 14, shR: 75, elR: 6, abR: 6, hpL: 24, knL: 30, hpR: 6, knR: 14, spread: 6 });
+  // him
+  const BE = mk({ lean: 11, bend: 10, head: 14, shL: 80, elL: 60, abL: 22, shR: 76, elR: 64, abR: 22, hpL: 28, knL: 48, hpR: 22, knR: 40, spread: 12, sc: 1.05 });
+  const BG = mk({ lean: 6, bend: 8, head: 6, shL: 22, elL: 92, abL: 20, shR: 30, elR: 88, abR: 20, wr: 14, hpL: 30, knL: 48, hpR: 20, knR: 38, spread: 13, sc: 1.05 });
+  const BP = mk({ lean: -15, bend: -6, head: -10, shL: 78, elL: 6, abL: 6, shR: 20, elR: 70, abR: 14, hpL: 8, knL: 16, hpR: 26, knR: 34, spread: 7, sc: 1.05 });
+  const A = mixPose(mixPose(AE, AG, sep), AP, pull), B = mixPose(mixPose(BE, BG, sep), BP, pull);
+  A.sc = .93; B.sc = 1.05;
+  const cx = .55 * Math.sin(TAU * b / 16), cz = .35 * Math.sin(TAU * b / 16 + 1.3);      // the couple drifts across the floor
+  A.x = cx - r * c; B.x = cx + r * c; A.z = cz + r * Math.sin(phi * D2R); B.z = cz - r * Math.sin(phi * D2R);
+  A.yaw = phi + spin + 28 * sep + 22 * Math.sin(Math.PI * b) * grooveW;            // shoulders turn on each beat when apart
+  B.yaw = phi + 180 - 28 * sep + 16 * Math.sin(Math.PI * b + 1.2) * grooveW;
+
+  // the groove rides the record's own beat (101 bpm). the beat is an accent, not a sine: the weight
+  // drops onto it and lifts slowly off; the hips travel and then SIT on a side. every joint then runs
+  // through its own spring (see perform), so the chest, head and arms answer late, overshoot and settle.
+  const m = 2 * b, close = 1 - sep, swell = .85 + .25 * Math.sin(TAU * b / 8 - .6);     // the phrase breathes
+  const sq = x => Math.tanh(2.4 * x) / Math.tanh(2.4);
+  for (const [P, ph, sg, amt0] of [[A, 0, 1, 1], [B, .08, -1, .95]]) {
+    const amt = amt0 * swell, mt = m - ph, fr = mt - Math.floor(mt), hit = Math.exp(-fr * 4.5);
+    const sw = sq(Math.sin(Math.PI * mt)), ci = Math.cos(Math.PI * mt);
+    P.drop = (.2 + .17 * hit) * amt;                           // sink into each beat
+    P.sway = sg * .32 * sw * amt;                              // the hips travel, then sit
+    P.shift = .1 * ci * (.6 + .4 * close) * amt;               // ...and circle forward/back
+    P.side -= sg * 12 * sw * amt;                              // the chest answers the hips
+    P.twist += sg * 11 * sw * amt;                             // shoulders turn against them
+    P.hside += sg * 7 * sw * amt;                              // the head floats after
+    P.lean += (5 * ci + 4 * hit) * amt;                        // the body roll
+    P.head += 7 * hit - 3 * ci;
+    const step = (1 - sep * .5) * amt, lr = Math.max(0, sg * sw) ** 2, ll = Math.max(0, -sg * sw) ** 2;   // the free foot lifts
+    P.hpR += 10 * lr * step; P.knR += 24 * lr * step; P.hpL += 10 * ll * step; P.knL += 24 * ll * step;
+  }
+  // through a spin the body straightens and rises, then lands into the knees
+  const spinning = Math.abs(Math.sin(spin * D2R / 2));
+  A.drop -= .16 * spinning; A.lean -= 6 * spinning;
+  const am = Math.sin(Math.PI * m);
+  A.shL += 26 * am * grooveW; A.elL -= 18 * am * grooveW; A.abL += 14 * Math.abs(am) * grooveW;
+  B.shR += 22 * Math.sin(Math.PI * m + 1) * grooveW; B.elR += 14 * am * grooveW;
+  // arms up through the spins
+  A.shR = lerp(A.shR, 165, lifted); A.elR = lerp(A.elR, 10, lifted);
+
+  const meet = Ns => {
+    const m = mid3(Ns[0].chest, Ns[1].chest), low = m[1] - .5;
+    return [m[0], lerp(low, Math.max(Ns[0].head[1], Ns[1].head[1]) + .85, lifted), m[2]];
+  };
+  const we = 1 - sep;
+  const reachA = Ns => { const [An, Bn] = Ns;
+    const sl = [0, .12 * Math.sin(Math.PI * m - .6), 0];
+    return { L: reachTo([[add3(beyond(An.chest, Bn.neck, .3), sl), we]]),
+             R: reachTo([[add3(beyond(An.chest, add3(Bn.chest, [0, .25, 0]), .35), sl, -1), we * .9], [meet(Ns), hold]]) }; };
+  const reachB = Ns => { const [An, Bn] = Ns;
+    const sl = [0, .14 * Math.sin(Math.PI * m - 1.1), 0];
+    return { L: reachTo([[add3(beyond(Bn.chest, An.waist, .32), sl), we], [meet(Ns), hold]]),
+             R: reachTo([[add3(beyond(Bn.chest, add3(An.waist, [0, .45, 0]), .3), sl), we * .9]]) }; };
+  return [{ p: A, style: 'fem', props: { head: 'bun' }, reach: reachA }, { p: B, style: 'masc', props: { head: 'curls' }, reach: reachB }];
+}
+
+function poseHH(b) {           // "corner store" — toprock, running man, a freeze; boombox on the shoulder
+  const N = mk({ x: -1.6, yaw: -22, lean: -6, head: -6, shL: 40, elL: 122, shR: 6, elR: 26, hpL: 12, knL: 14, hpR: -12, knR: 12 });
+  const K1 = mk({ x: -1.5, yaw: -45, lean: -10, head: -8, shL: 76, elL: 36, abL: 30, shR: -38, elR: 56, abR: 30, wr: -10, hpL: 44, knL: 22, hpR: -10, knR: 24, spread: 12 });
+  const K2 = mk({ x: -1.6, yaw: -15, lean: -2, shL: 34, elL: 116, shR: 30, elR: 118, hpL: 10, knL: 32, hpR: -10, knR: 30 });
+  const K3 = mk({ x: -1.72, yaw: 25, lean: 12, head: 10, shL: -24, elL: 72, abL: 24, shR: 64, elR: 86, abR: 24, hpL: -28, knL: 38, hpR: 18, knR: 22 });
+  const R1 = mk({ x: -1.6, yaw: -12, lean: 9, shL: -42, elL: 96, shR: 64, elR: 96, hpL: 74, knL: 98, hpR: -16, knR: 10 });
+  const R2 = mk({ x: -1.6, yaw: -12, lean: 9, shL: 64, elL: 96, shR: -42, elR: 96, hpL: -16, knL: 10, hpR: 74, knR: 98 });
+  const S = mk({ x: -1.35, yaw: -38, lean: 34, bend: 10, head: -14, shL: 86, elL: 4, wr: -6, shR: -34, elR: 42, abR: 30, hpL: 98, knL: 138, hpR: -64, knR: 8, spread: 14 });
+  const N2 = mk({ x: -1.6, yaw: -32, lean: -10, head: -18, shL: 38, elL: 124, shR: 46, elR: 116, hpL: 16, knL: 10, hpR: -16, knR: 10, spread: 10 });
+  const A = hit([[0, N], [1, K1], [2, K2], [3, K3], [4, K2], [5, K1], [6, K2], [7, K3], [8, R1], [9, R2], [10, R1], [11, R2], [12, S], [13.5, S], [14, N2], [15.5, N2]], b, 16, .42);
+  const base = mk({ x: 1.55, yaw: 205, lean: -3, head: 4, shR: 160, elR: 170, wr: 0, shL: 14, elL: 22, hpL: 8, knL: 10, hpR: -8, knR: 10, spread: 8 });
+  const step = mk({ ...base, yaw: 190, hpL: 26, knL: 26, shL: 40, elL: 62, lean: 2 });
+  const up = mk({ ...base, yaw: 220, shL: 168, elL: 8 });
+  const point = mk({ ...base, yaw: 188, shL: 92, elL: 2, lean: 6, head: -6 });
+  A.z = .45;
+  const B = hit([[0, base], [2, step], [3, base], [6, step], [7, base], [8, up], [11.5, up], [12, point], [14, point], [15, base]], b, 16, .5);
+  const bb = ((b % 16) + 16) % 16, ph = 0.5 + 0.5 * Math.cos(TAU * b);
+  if (bb < 12) { A.knL += 10 * ph; A.knR += 10 * ph; A.head += 9 * ph; }
+  if (bb < 8) A.hop += 0.09 * Math.abs(Math.sin(Math.PI * b));
+  B.z = -.55;
+  B.knL += 16 * ph; B.knR += 16 * ph; B.head += 14 * ph; B.yaw += 8 * Math.sin(Math.PI * b);
+  if (bb >= 8 && bb < 12) B.shL += 14 * Math.sin(TAU * b);
+  return [{ p: A, style: 'masc', props: { head: 'cap' } }, { p: B, style: 'masc', props: { haR: 'boombox', head: 'curls' }, tilt: 5 * Math.sin(Math.PI * b) }];
+}
+
+// follow-through: each joint is a damped spring chasing the choreography. stiff ones (the weight, the hips)
+// stay on the beat; looser ones (chest, head, arms, hands) drag behind, overshoot and settle — the body
+// moves like a body instead of a set of hinges.            [hz, damping]
+const SPRING = { drop: [3.4, .42], sway: [2.8, .5], shift: [2.2, .5], lean: [2, .45], side: [1.6, .42], twist: [1.7, .45],
+  hside: [1.2, .38], head: [1.3, .38], shL: [1.5, .45], shR: [1.5, .45], abL: [1.6, .5], abR: [1.6, .5],
+  elL: [1.2, .38], elR: [1.2, .38], wr: [1, .32] };
+const springs = new Map();
+function perform(song, beat) {
+  const now = song.choreo(beat), S = springs.get(song) || { beat }; springs.set(song, S);
+  const dt = (beat - S.beat) * 60 / (deck.bpm || song.bpm); S.beat = beat;
+  const reset = !S.f || !(dt >= 0 && dt < .25);
+  if (reset) S.f = now.map(() => ({}));
+  const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
+  now.forEach((F, i) => {
+    const p = F.p, J = S.f[i] || (S.f[i] = {});
+    for (const k in SPRING) {
+      const tg = p[k]; let j = J[k];
+      if (reset || !j) { J[k] = { x: tg, v: 0 }; continue; }
+      const w = TAU * SPRING[k][0], z = SPRING[k][1];
+      for (let s = 0; s < n; s++) { j.v += (w * w * (tg - j.x) - 2 * z * w * j.v) * h; j.x += j.v * h; }
+      p[k] = j.x;
+    }
+  });
+  return now;
+}
+
+/* =========================================================================
+   music — the record (youtube), a tape deck synth fallback, and your own dropped songs
+   ========================================================================= */
+// side a plays a real record through an embedded youtube player.
+// the deck clock follows the video's own time so the dancers stay on the record's beat.
+const YT_TRACK = { id: 'gjRLbzxz_3Y', start: 190 };
+// the deck's sounds are the real recording the user picked ("cassette tape sound effect"), played in
+// pieces: 0–2.2 s slide in · two clacks · motor idle · play key snaps (2.2) · then the transport runs;
+// 6.2 s stop key snaps · 6.5 thunk.
+const SFX_CLIP = { id: 'GpIC6VX-nAg' };
+const sfx = {
+  player: null, ready: false, priming: false, poll: null,
+  create() {
+    this.player = new YT.Player('ytSfx', {
+      width: 200, height: 113, videoId: SFX_CLIP.id,
+      playerVars: { controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
+      events: {
+        onReady: () => { this.ready = true; this.priming = true; this.player.mute(); this.player.playVideo(); },   // buffer it now, silently
+        onStateChange: e => { if (this.priming && e.data === YT.PlayerState.PLAYING) { this.priming = false; this.player.pauseVideo(); this.player.seekTo(0, true); } },
+      },
+    });
+  },
+  // play the recording from `from` to `to` seconds; with fadeAt, it fades out from there instead of cutting
+  play(from, to, fadeAt = null) {
+    if (!this.ready) return;
+    const p = this.player; clearInterval(this.poll); this.priming = false;
+    p.setVolume(100); deck.muted ? p.mute() : p.unMute(); p.seekTo(from, true); p.playVideo();
+    let v = 100;
+    this.poll = setInterval(() => {
+      const t = p.getCurrentTime();
+      if (fadeAt != null && t >= fadeAt) { v -= 9; p.setVolume(Math.max(0, v)); }
+      if (t >= to || v <= 0) { clearInterval(this.poll); p.pauseVideo(); p.setVolume(100); }
+    }, 30);
+  },
+  setMuted(m) { if (this.ready && !this.priming) m ? this.player.mute() : this.player.unMute(); },
+};          // marvin gaye — i want you (1976), from 3:10
+const REC = new URLSearchParams(location.search).has('record') ? { t: 0, dt: 1 / 30, log: [] } : null;
+if (REC) document.documentElement.classList.add('rec', ...(new URLSearchParams(location.search).has('story') ? ['story'] : []));
+const yt = {
+  player: null, ready: false, active: false, fade: null,
+  init() {
+    window.onYouTubeIframeAPIReady = () => {
+      sfx.create();
+      this.player = new YT.Player('ytPlayer', {
+        width: 200, height: 113, videoId: YT_TRACK.id,
+        playerVars: { start: YT_TRACK.start, controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
+        events: {
+          onReady: () => { this.ready = true; this.player.setVolume(100); },
+          onStateChange: e => { if (e.data === YT.PlayerState.ENDED && this.active) stop(); },
+        },
+      });
+    };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  },
+  begin(at, muted, delay = 0) {
+    if (!this.ready) return false;
+    clearInterval(this.fade); clearTimeout(this.wait); this.active = true;
+    const p = this.player; p.setVolume(0); muted ? p.mute() : p.unMute();
+    p.seekTo(Math.max(0, at), true); p.playVideo();
+    this.wait = setTimeout(() => { let v = 0; clearInterval(this.fade);
+      this.fade = setInterval(() => { v = Math.min(100, v + 14); p.setVolume(v); if (v >= 100) clearInterval(this.fade); }, 40); }, Math.max(0, delay * 1000 - 60));
+    document.body.classList.add('yt-on');
+    return true;
+  },
+  time() {
+    if (!this.ready || !this.active) return null;
+    return this.player.getPlayerState() === YT.PlayerState.PLAYING ? this.player.getCurrentTime() : null;
+  },
+  end() {
+    if (!this.active) return; this.active = false; clearTimeout(this.wait);
+    const p = this.player; let v = 100;
+    document.body.classList.remove('yt-on');
+    clearInterval(this.fade); this.fade = setInterval(() => { v -= 12; if (v <= 0) { clearInterval(this.fade); p.pauseVideo(); p.setVolume(100); } else p.setVolume(v); }, 70);
+  },
+  setMuted(m) { if (this.ready) m ? this.player.mute() : this.player.unMute(); },
+};
+if (!REC) yt.init();
+
+class Deck {
+  constructor() { this.ctx = null; this.timer = null; this.muted = false; this.t0 = 0; this.song = null; }
+  ensure() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return true; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    const c = this.ctx = new AC();
+    this.vol = c.createGain(); this.vol.gain.value = this.muted ? 0 : 1; this.vol.connect(c.destination);
+    this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -15; this.comp.ratio.value = 3; this.comp.attack.value = .005; this.comp.release.value = .25; this.comp.connect(this.vol);
+    this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(this.comp);
+    this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 16000; this.tone.connect(this.out);
+    this.bus = c.createGain(); this.bus.gain.value = .8; this.bus.connect(this.tone);
+    this.rev = c.createConvolver(); this.rev.buffer = this.impulse(2.6);
+    const ro = c.createGain(); ro.gain.value = .5; this.rev.connect(ro); ro.connect(this.tone);
+    this.send = c.createGain(); this.send.connect(this.rev);
+    const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noise = nb;
+    // keys chain with tremolo
+    this.keysLP = c.createBiquadFilter(); this.keysLP.type = 'lowpass'; this.keysLP.frequency.value = 3000; this.keysLP.Q.value = .3;
+    this.keysLP.connect(this.bus); const ks = c.createGain(); ks.gain.value = .35; this.keysLP.connect(ks); ks.connect(this.send);
+    this.trem = c.createGain(); this.trem.gain.value = .85; this.trem.connect(this.keysLP);
+    const lfo = c.createOscillator(); lfo.frequency.value = 4.2; const lg = c.createGain(); lg.gain.value = .15; lfo.connect(lg); lg.connect(this.trem.gain); lfo.start();
+    // wow + flutter (cents) for that tape feel
+    this.wow = c.createGain(); this.wow.gain.value = 1;
+    const w1 = c.createOscillator(); w1.frequency.value = .55; const g1 = c.createGain(); g1.gain.value = 7; w1.connect(g1); g1.connect(this.wow); w1.start();
+    const w2 = c.createOscillator(); w2.frequency.value = 6.3; const g2 = c.createGain(); g2.gain.value = 2.2; w2.connect(g2); g2.connect(this.wow); w2.start();
+    this.drums = c.createGain(); this.drums.gain.value = .9; this.drums.connect(this.bus);
+    this.bassLP = c.createBiquadFilter(); this.bassLP.type = 'lowpass'; this.bassLP.frequency.value = 700; this.bassLP.connect(this.bus);
+    this.sfx = c.createGain(); this.sfx.gain.value = .5; this.sfx.connect(this.vol);
+    // tape hiss
+    const hs = c.createBufferSource(); hs.buffer = nb; hs.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5200;
+    this.hiss = c.createGain(); this.hiss.gain.value = 0; hs.connect(hp); hp.connect(this.hiss); this.hiss.connect(this.tone); hs.start();
+    return true;
+  }
+  impulse(sec) {
+    const c = this.ctx, n = c.sampleRate * sec, b = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
+    return b;
+  }
+  setMuted(m) { this.muted = m; yt.setMuted(m); sfx.setMuted(m); if (this.vol) this.vol.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, .05); }
+  osc(type, f, t, stop, dest, det = true) {
+    const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; if (det) this.wow.connect(o.detune);
+    o.connect(dest); o.start(t); o.stop(stop); return o;
+  }
+  nz(t, dur, dest) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.connect(dest); s.start(t, Math.random() * 1.5, dur); return s; }
+  gain(v, dest) { const g = this.ctx.createGain(); g.gain.value = v; g.connect(dest); return g; }
+  kick(t, v = 1) {
+    const c = this.ctx, g = this.gain(0, this.drums);
+    g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + .03, .11);
+    const o = this.osc('sine', 150, t, t + .7, g, false); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + .12);
+  }
+  snare(t, v = 1) {
+    const c = this.ctx, bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = .7;
+    const g = this.gain(0, this.drums); g.gain.setValueAtTime(.7 * v, t); g.gain.setTargetAtTime(0, t + .01, .065);
+    const sg = this.gain(.3 * v, this.send); bp.connect(g); bp.connect(sg); sg.gain.setTargetAtTime(0, t + .01, .07);
+    this.nz(t, .35, bp);
+    const tg = this.gain(0, this.drums); tg.gain.setValueAtTime(.45 * v, t); tg.gain.setTargetAtTime(0, t, .04);
+    this.osc('triangle', 190, t, t + .3, tg, false);
+  }
+  snap(t, v = 1) {
+    const c = this.ctx, bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 2.2;
+    const g = this.gain(0, this.drums); g.gain.setValueAtTime(.9 * v, t); g.gain.setTargetAtTime(0, t + .003, .025);
+    const sg = this.gain(.6 * v, this.send); sg.gain.setTargetAtTime(0, t + .003, .04);
+    bp.connect(g); bp.connect(sg); this.nz(t, .15, bp);
+  }
+  hat(t, v = .3, open = false) {
+    const c = this.ctx, hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7600;
+    const g = this.gain(0, this.drums); g.gain.setValueAtTime(.32 * v, t); g.gain.setTargetAtTime(0, t + .002, open ? .09 : .014);
+    hp.connect(g); this.nz(t, open ? .5 : .1, hp);
+  }
+  ep(t, m, dur, v = 1) {     // electric piano-ish voice
+    const f = mtof(m), g = this.gain(0, this.trem);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12 * v, t + .008);
+    g.gain.setTargetAtTime(.05 * v, t + .01, .4); g.gain.setTargetAtTime(0, t + dur, .12);
+    const end = t + dur + .9;
+    this.osc('sine', f, t, end, g);
+    const h = this.gain(0, g); h.gain.setValueAtTime(.35, t); h.gain.setTargetAtTime(0, t, .25); this.osc('sine', f * 2, t, end, h);
+    const tn = this.gain(0, g); tn.gain.setValueAtTime(.18, t); tn.gain.setTargetAtTime(0, t, .03); this.osc('sine', f * 7.02, t, t + .3, tn);
+  }
+  chord(t, notes, dur, v) { notes.forEach((n, i) => this.ep(t + i * .012, n, dur, v * (i === notes.length - 1 ? 1 : .8))); }
+  vibe(t, m, dur, v = 1) {
+    const f = mtof(m), g = this.gain(0, this.trem), s = this.gain(.5, this.send);
+    g.connect(s);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09 * v, t + .01); g.gain.setTargetAtTime(.03 * v, t + .02, .5); g.gain.setTargetAtTime(0, t + dur, .2);
+    this.osc('sine', f, t, t + dur + 1.2, g);
+    const b = this.gain(0, g); b.gain.setValueAtTime(.25, t); b.gain.setTargetAtTime(0, t, .12); this.osc('sine', f * 4, t, t + .6, b);
+  }
+  bass(t, m, dur, v = 1, type = 'sine') {
+    const f = mtof(m), g = this.gain(0, this.bassLP);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55 * v, t + .012); g.gain.setTargetAtTime(.38 * v, t + .02, .2); g.gain.setTargetAtTime(0, t + dur, .05);
+    this.osc(type, f, t, t + dur + .4, g);
+    const h = this.gain(.22, g); this.osc('sine', f * 2, t, t + dur + .4, h);
+  }
+  crackle(t) {
+    const c = this.ctx, bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 3000;
+    const g = this.gain(.08 + Math.random() * .25, this.tone); bp.connect(g); this.nz(t, .004, bp);
+  }
+  // the deck's own sounds: the reference recording (see sfx above)
+  insert() { if (REC) return REC.log.push(['insert', REC.t]); sfx.play(0, 3.4, 2.7); }        // in, clack, clack, idle, play key — the run fades under the record
+  stopClunk() { if (REC) return REC.log.push(['stop', REC.t]); sfx.play(6.08, 6.95); }      // stop key, thunk
+  eject() {}
+  start(song, delay) {
+    if (REC) { this.song = song; this.bpm = song.bpm; this.ytOn = false; this.t0 = REC.t + delay + (song.first || 0); REC.log.push(['music', REC.t + delay]); return; }
+    if (!this.ensure()) { this.t0 = performance.now() / 1000 + delay; this.song = song; this.bpm = song.bpm; return; }
+    const c = this.ctx, t = c.currentTime;
+    this.song = song; this.t0 = t + delay; this.next = this.t0; this.step = 0; this.bpm = song.synthBpm || song.bpm;
+    if (song.buffer) {                          // your own song: straight from the file, beat 1 where the music's first beat falls
+      this.bpm = song.bpm;
+      const src = c.createBufferSource(), g = c.createGain(); src.buffer = song.buffer; src.connect(g); g.connect(this.vol);
+      src.start(t + delay); this.t0 = t + delay + song.first; this.src = src; this.srcGain = g;
+      src.onended = () => { if (this.src === src) stop(); };
+      this.hiss.gain.setTargetAtTime(.006, t, .3); clearInterval(this.timer); this.timer = null; return;
+    }
+    // a real record: start the video now so its start mark lands as the dancers appear
+    this.ytOn = !!(song.yt && yt.begin(song.yt.start - delay, this.muted, delay));
+    if (this.ytOn) { this.bpm = song.bpm; this.hiss.gain.setTargetAtTime(.006, t, .3); clearInterval(this.timer); this.timer = null; return; }
+    this.keysLP.frequency.setValueAtTime(song.keysLP, t);
+    this.out.gain.cancelScheduledValues(t); this.out.gain.setValueAtTime(this.out.gain.value, t); this.out.gain.linearRampToValueAtTime(1, t + .1);
+    this.tone.frequency.cancelScheduledValues(t); this.tone.frequency.setValueAtTime(16000, t);
+    this.hiss.gain.setTargetAtTime(.012, t, .3);
+    clearInterval(this.timer); this.timer = setInterval(() => this.schedule(), 25); this.schedule();
+  }
+  schedule() {
+    const c = this.ctx, s = this.song, sd = 60 / this.bpm / 4;
+    while (this.next < c.currentTime + .12) {
+      let t = this.next; if (this.step % 2 === 1) t += s.swing * sd;
+      s.play(this, this.step % 64, t, sd);
+      this.step++; this.next += sd;
+    }
+  }
+  stop() {
+    clearInterval(this.timer); this.timer = null;
+    if (this.ytOn) { this.ytOn = false; yt.end(); }
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (this.src) { const s = this.src, g = this.srcGain; this.src = null;
+      g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .8); s.stop(t + .85); }
+    this.out.gain.cancelScheduledValues(t); this.out.gain.setValueAtTime(this.out.gain.value, t); this.out.gain.linearRampToValueAtTime(0, t + .85);
+    this.tone.frequency.cancelScheduledValues(t); this.tone.frequency.setValueAtTime(this.tone.frequency.value, t); this.tone.frequency.exponentialRampToValueAtTime(160, t + .8);
+    this.hiss.gain.setTargetAtTime(0, t, .2);
+    this.stopClunk();
+  }
+  beat() {
+    if (!this.song) return 0;
+    const now = this.ctx ? this.ctx.currentTime : performance.now() / 1000;
+    return this.seconds() * this.bpm / 60;
+  }
+  seconds() {
+    if (!this.song) return 0; const now = REC ? REC.t : this.ctx ? this.ctx.currentTime : performance.now() / 1000;
+    if (this.ytOn) {                          // follow the record: snap on a jump, ease out small drift
+      const v = yt.time();
+      if (v != null) { const want = v - this.song.yt.start, err = (now - this.t0) - want;
+        if (Math.abs(err) > .4) this.t0 = now - want; else this.t0 += err * .04; }
+    }
+    return Math.max(0, now - this.t0);
+  }
+}
+const deck = new Deck();
+
+const SONGS = [
+  {
+    name: 'i want you', bpm: 101 / 2, swing: .14, keysLP: 3300, choreo: poseRB, yt: YT_TRACK, synthBpm: 70,
+    play(d, i, t, sd) {
+      const bar = i >> 4, s = i & 15;
+      const ch = [[53, 56, 58, 61], [51, 55, 56, 60], [49, 53, 54, 58], [54, 58, 60, 65]][bar];
+      const root = [42, 41, 39, 44][bar], next = [41, 39, 44, 42][bar];
+      if (s === 0 || s === 7 || s === 10) d.kick(t, s === 0 ? 1 : .7);
+      if (bar === 3 && s === 15) d.kick(t, .5);
+      if (s === 4 || s === 12) { d.snap(t, .85); d.snare(t, .2); }
+      if (s % 2 === 0) d.hat(t, s % 4 === 0 ? .2 : .32); else if (s % 4 === 3) d.hat(t, .12);
+      if (s === 0) d.chord(t, ch, sd * 12, .9);
+      if (s === 10) d.chord(t, ch.slice(1), sd * 4, .45);
+      if (s === 0) d.bass(t, root, sd * 6, 1); if (s === 7) d.bass(t, root + 12, sd * 2, .55);
+      if (s === 10) d.bass(t, root, sd * 3, .8); if (s === 14) d.bass(t, next + 1, sd * 2, .55);
+      const M = [[[4, 73, 2], [6, 75, 2], [8, 73, 6], [14, 70, 2]], [[0, 72, 4], [6, 75, 2], [8, 72, 2], [10, 68, 4]],
+                 [[2, 70, 2], [4, 73, 2], [6, 70, 2], [8, 66, 6]], [[4, 72, 2], [6, 75, 2], [8, 77, 4], [12, 75, 2], [14, 72, 2]]][bar];
+      for (const [ss, m, du] of M) if (ss === s) d.vibe(t, m, sd * du, .9);
+    },
+  },
+  {
+    name: 'corner store', bpm: 90, swing: .2, keysLP: 2100, choreo: poseHH,
+    play(d, i, t, sd) {
+      const bar = i >> 4, s = i & 15;
+      const ch = [[55, 59, 60, 64], [53, 57, 60, 64], [52, 57, 60, 65], [52, 56, 62, 67]][bar];
+      const root = [45, 38, 41, 40][bar];
+      const kicks = bar % 2 ? [0, 3, 10, 13] : [0, 7, 10];
+      if (kicks.includes(s)) d.kick(t, s === 0 ? 1 : .85);
+      if (s === 4 || s === 12) d.snare(t, 1);
+      if (bar % 2 && (s === 7 || s === 15)) d.snare(t, .14);
+      if (s % 2 === 0 && !(s === 14 && bar % 2)) d.hat(t, s % 4 === 0 ? .3 : .45);
+      if (s === 14 && bar % 2) d.hat(t, .4, true);
+      if (s === 0) d.chord(t, ch, sd * 5, .95); if (s === 6) d.chord(t, ch, sd * 2.5, .7); if (s === 10) d.chord(t, ch, sd * 4, .8);
+      if (s === 0) d.bass(t, root, sd * 4, 1, 'triangle'); if (s === 7) d.bass(t, root, sd * 1.5, .7, 'triangle');
+      if (s === 10) d.bass(t, root + 12, sd * 2, .7, 'triangle'); if (s === 12) d.bass(t, root + 7, sd * 2, .7, 'triangle');
+      if (Math.random() < .45) d.crackle(t + Math.random() * sd);
+    },
+  },
+];
+
+/* =========================================================================
+   tape path
+   ========================================================================= */
+function arc(cx, cy, r, a0, a1, step = 0.05) {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * r / step)), o = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return o;
+}
+function tangent(c1, R1, c2, R2, side) {
+  const d = sub(c2, c1), L = len(d), e = mul(d, 1 / L), p = [-e[1], e[0]];
+  const ca = (R1 - R2) / L, sa = Math.sqrt(Math.max(0, 1 - ca * ca)) * side;
+  const n = [e[0] * ca + p[0] * sa, e[1] * ca + p[1] * sa];
+  return { n, p1: add(c1, mul(n, R1)), p2: add(c2, mul(n, R2)) };
+}
+function internalSupply(Rs) {       // local 2d: from the supply pack, round the left roller, to the bottom
+  const c1 = [-HUBX, HUBY], c2 = [-ROLLX, ROLLY], tg = tangent(c1, Rs, c2, ROLL_R, -1), an = ang(tg.n);
+  return [...arc(c1[0], c1[1], Rs, an - 0.9, an), ...arc(c2[0], c2[1], ROLL_R, an, Math.PI * 1.5)];
+}
+function internalTakeup(Rt) {
+  const c1 = [HUBX, HUBY], c2 = [ROLLX, ROLLY], tg = tangent(c1, Rt, c2, ROLL_R, 1); let an = ang(tg.n); if (an < 0) an += TAU;
+  return [...arc(c2[0], c2[1], ROLL_R, Math.PI * 1.5, an + TAU * (an < Math.PI ? 1 : 0)), ...arc(c1[0], c1[1], Rt, an, an + 0.9)];
+}
+function resample(P, ds) {
+  if (P.length < 2) return P.slice();
+  const mixp = (a, b, t) => { const L = Math.max(a.length, b.length), o = []; for (let i = 0; i < L; i++) o.push((a[i] || 0) + ((b[i] || 0) - (a[i] || 0)) * t); return o; };
+  const out = [P[0].slice()]; let need = ds, prev = P[0];
+  for (let i = 1; i < P.length; i++) {
+    let a = prev; const b = P[i]; let seg = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    while (seg >= need) { const q = mixp(a, b, need / seg); out.push(q); a = q; seg -= need; need = ds; }
+    need -= seg; prev = b;
+  }
+  out.push(P[P.length - 1].slice()); return out;
+}
+function relax(P, it) {
+  for (let k = 0; k < it; k++) for (let i = 1; i < P.length - 1; i++) for (let c = 0; c < 3; c++)
+    P[i][c] = P[i][c] * .5 + (P[i - 1][c] + P[i + 1][c]) * .25;
+  return P;
+}
+function blurCh(P, ch, r, it) {
+  for (let k = 0; k < it; k++) {
+    const v = P.map(p => p[ch] || 0);
+    for (let i = 0; i < P.length; i++) { let sum = 0, c = 0; for (let j = -r; j <= r; j++) { const q = v[i + j]; if (q !== undefined) { sum += q; c++; } } P[i][ch] = sum / c; }
+  }
+  return P;
+}
+function cubic(p0, p1, p2, p3, n) {
+  const o = []; for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t;
+    o.push([0, 1, 2].map(k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k])); }
+  return o;
+}
+
+// the drawing: exit the mouth → the floor line → each figure outline → back home
+function buildDrawing(A, E1, E2, B, figs, imm, time, Rc, dir) {
+  const ddir = Math.sign(E2[0] - E1[0]) || 1, out = [A];
+  const ex1 = nrm(sub(E1, A)), ex2 = nrm(sub(E2, B));
+  const conn = p => (out.push([p[0], p[1], p[2], p[3] || 0, p[4] || 0, 0]));                 // winds away with the cassette
+  const keep = p => (out.push([p[0], p[1], p[2], p[3] || 0, p[4] || 0, 1]));                 // stays: horizon + dancers
+  cubic(A, A, E1, E1, 6).forEach(conn);
+  const ff = figs.find(f => f.length), fl = [...figs].reverse().find(f => f.length);
+  const tw0 = ff ? ff[0][3] : 0, tw1 = fl ? fl[fl.length - 1][3] : 0;
+  // horizon ends: next to the mouth while the cassette is here, far off-screen once it's gone
+  const z0 = ff ? ff[0][2] : 0, z1 = fl ? fl[fl.length - 1][2] : 0;
+  const far = 34 * smooth(imm), wave = (x, z) => GROUND + .07 * imm * Math.sin(x * .75 + time * 1.3) + .04 * imm * Math.sin(x * 1.9 - time * .8);
+  const G0 = [E1[0] + ddir * 0.9, GROUND, 0, tw0, ff ? 0 : 1], G1 = [E2[0] - ddir * 0.9, GROUND, 0, tw1, fl ? 0 : 1];
+  const zh = (z0 + z1) / 2 * imm, H0 = add3([G0[0], 0, zh], Rc, -dir * far), H1 = add3([G1[0], 0, zh], Rc, dir * far);
+  cubic(E1, [E1[0] + ex1[0] * .55, E1[1] + ex1[1] * .55, E1[2]], [G0[0] - ddir * .55, GROUND, 0], G0, 16).forEach(conn);
+  const run = (a, b, twa, twb, stay = true) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(2, Math.ceil(L / .25));
+    for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(a[0], b[0], t), z = lerp(a[2], b[2], t); (stay ? keep : conn)([x, wave(x, z), z, lerp(twa, twb, t) + imm * GLOSS(x, 2), 0]); } };
+  // out along the floor to the left edge and back (the return sits a hair behind, so it reads as one line)
+  if (imm > .001) { run(G0, H0, tw0, tw0, false); run(add3(H0, [0, 0, -.06]), add3(G0, [0, 0, -.06]), tw0, tw0); }
+  let prev = G0;
+  for (const f of figs) {
+    if (!f.length) continue;
+    run(prev, [f[0][0], GROUND, f[0][2]], prev[3] ?? tw0, f[0][3]);
+    for (const q of f) keep([q[0], q[1] + GROUND, q[2], q[3], q[4]]);
+    const l = f[f.length - 1]; prev = [l[0], GROUND, l[2], l[3]];
+  }
+  run(prev, G1, prev[3] ?? tw1, tw1);
+  if (imm > .001) { run(G1, H1, tw1, tw1); run(add3(H1, [0, 0, -.06]), add3(G1, [0, 0, -.06]), tw1, tw1, false); }
+  cubic(G1, [G1[0] + ddir * .55, GROUND, 0], [E2[0] + ex2[0] * .55, E2[1] + ex2[1] * .55, E2[2]], E2, 16).forEach(conn);
+  cubic(E2, E2, B, B, 6).forEach(conn);
+  return out;
+}
+
+/* =========================================================================
+   state
+   ========================================================================= */
+const st = {
+  mode: 'idle', side: 0, sideAnim: 0, autoplay: false, t: 0, open: 0, reveal: 0, openFrom: 0, revealFrom: 0,
+  phase: 0, angS: 0, angT: 0, immerse: 0, focus: [0, 0, 0], fx: 0, fz: 0, played: 0, lastLD: 40, hover: 0, hoverAnim: 0, mx: 0, my: 0, smx: 0, smy: 0,
+};
+const ui = {
+  hint: document.getElementById('hint'), hintText: document.getElementById('hintText'),
+  cSide: document.getElementById('cSide'), cName: document.getElementById('cName'), cTime: document.getElementById('cTime'), cFrame: document.getElementById('cFrame'),
+  mute: document.getElementById('mute'), muteText: document.getElementById('muteText'), sides: [...document.querySelectorAll('.side')],
+};
+const setHint = (txt, show = true) => { ui.hintText.textContent = txt; ui.hint.style.opacity = show ? 1 : 0; };
+
+function play() {
+  if (st.mode !== 'idle' || Math.abs(st.sideAnim - st.side) > 0.02) return;
+  st.immerse = 0;
+  deck.ensure(); deck.insert();
+  st.mode = 'opening'; st.t = 0; st.played = 0;
+  deck.start(curSong(), 2.7);
+  document.body.classList.add('playing');
+  setHint('', false);
+}
+function stop() {
+  if (st.mode !== 'opening' && st.mode !== 'playing') return;
+  deck.stop(); document.body.classList.remove('playing', 'immersed');
+  setHint('', false);
+  if (st.immerse > .02) { st.mode = 'returning'; st.t = 0; st.immFrom = st.immerse; return; }   // the world comes back first
+  st.mode = 'closing'; st.t = 0; st.openFrom = st.open; st.revealFrom = st.reveal;
+}
+function chooseSide(s) {
+  if (s === st.side && st.mode === 'idle') return;
+  ui.sides.forEach(b => b.classList.toggle('on', +b.dataset.side === s));
+  ui.cSide.textContent = 'side ' + 'ab'[s]; ui.cName.textContent = (s === 0 && ownSong ? ownSong : SONGS[s]).name;
+  if (st.mode === 'idle') { st.side = s; st.autoplay = false; }
+  else { st.pendingSide = s; st.autoplay = true; stop(); }
+}
+ui.sides.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); chooseSide(+b.dataset.side); }));
+ui.mute.addEventListener('click', e => {
+  e.stopPropagation(); const m = !deck.muted; deck.muted = m; deck.setMuted(m);
+  ui.mute.classList.toggle('off', m); ui.muteText.textContent = m ? 'sound off' : 'sound on';
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); st.mode === 'idle' ? play() : stop(); }
+  if (e.key === 'a' || e.key === 'A') chooseSide(0);
+});
+
+// pointer: hover + tap
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downAt = null;
+function hitCassette(e) {
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObject(body, true).some(h => h.object.isMesh);
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  st.mx = e.clientX / innerWidth * 2 - 1; st.my = e.clientY / innerHeight * 2 - 1;
+  st.hover = st.mode === 'idle' && hitCassette(e) ? 1 : 0;
+  renderer.domElement.style.cursor = (st.hover || st.mode !== 'idle') ? 'pointer' : 'default';
+});
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
+  if (st.mode === 'idle') { if (hitCassette(e)) play(); }
+  else stop();
+});
+
+/* =========================================================================
+   your own song: drop an audio or video file anywhere (or pick one). it's decoded right here in the
+   browser — nothing is uploaded — the beat is found, the title goes on the label, and they dance to it.
+   "i want you" stays the tape the page opens with; one tap brings it back.
+   ========================================================================= */
+let ownSong = null;
+const curSong = () => (st.side === 0 && ownSong) ? ownSong : SONGS[st.side];
+
+// tempo + where the beats fall: onset strength (energy jumps, kick band weighted) → autocorrelation for the
+// tempo → a fine comb search over the whole stretch for the exact period and phase.
+function analyzeBeat(buf) {
+  const sr = buf.sampleRate, dur = buf.length / sr, hop = Math.round(sr * .005), hs = hop / sr;
+  const t0 = dur > 45 ? 6 : 0, s0 = Math.floor(t0 * sr), s1 = Math.min(buf.length, Math.floor((t0 + 150) * sr));
+  const F = Math.floor((s1 - s0) / hop); if (F < 400) return { bpm: 100, first: 0 };
+  const d0 = buf.getChannelData(0), d1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d0;
+  const a = 1 - Math.exp(-TAU * 150 / sr); let lp = 0;
+  const eF = new Float32Array(F), eL = new Float32Array(F);
+  for (let f = 0; f < F; f++) { let sf = 0, sl = 0; const b = s0 + f * hop;
+    for (let i = 0; i < hop; i++) { const x = (d0[b + i] + d1[b + i]) * .5; lp += a * (x - lp); sf += x * x; sl += lp * lp; }
+    eF[f] = Math.log(1e-7 + sf); eL[f] = Math.log(1e-7 + sl); }
+  const sm = (E) => { const o = new Float32Array(F); for (let f = 2; f < F - 2; f++) o[f] = (E[f - 2] + 2 * E[f - 1] + 3 * E[f] + 2 * E[f + 1] + E[f + 2]) / 9; return o; };
+  const sF = sm(eF), sL = sm(eL), on = new Float32Array(F);
+  for (let f = 3; f < F; f++) on[f] = Math.max(0, sF[f] - sF[f - 3]) + 1.4 * Math.max(0, sL[f] - sL[f - 3]);
+  const W = 100; let acc = 0; const o = new Float32Array(F);           // remove the slow level, keep the hits
+  for (let f = 0; f < F; f++) { acc += on[f] - (f >= W ? on[f - W] : 0); o[f] = Math.max(0, on[f] - acc / Math.min(f + 1, W)); }
+  // tempo: a song repeats itself at the beat, at two beats and at the bar. every tempo from 70 to 145 bpm is
+  // scored by how well the hits line up with themselves at all three spacings, which a syncopated kick can't
+  // fake. a mild preference for ~100 bpm settles half/double time. then a fine comb pins the exact period
+  // and where beat one falls.
+  const g = new Float32Array(F); for (let f = 3; f < F - 3; f++) g[f] = (o[f - 3] + 2 * o[f - 2] + 3 * o[f - 1] + 4 * o[f] + 3 * o[f + 1] + 2 * o[f + 2] + o[f + 3]) / 16;
+  let r0 = 1e-9; for (let f = 0; f < F; f++) r0 += g[f] * g[f];
+  const R = l => { const li = Math.floor(l), fr = l - li; let x = 0, y = 0; for (let f = 0; f + li + 1 < F; f++) { x += g[f] * g[f + li]; y += g[f] * g[f + li + 1]; } return ((1 - fr) * x + fr * y) / r0; };
+  let bpm = 100, bsc0 = -1;
+  for (let b = 70; b <= 145; b += .5) { const P = 60 / b / hs, pr = Math.exp(-.5 * (Math.log2(b / 100) / 1.2) ** 2);
+    const sc = (R(P) + R(2 * P) + R(4 * P)) * pr; if (sc > bsc0) { bsc0 = sc; bpm = b; } }
+  const o2 = new Float32Array(F); for (let f = 1; f < F - 1; f++) o2[f] = Math.max(o[f - 1], o[f], o[f + 1]);
+  const comb = P => { let best = -1, bph = 0;
+    for (let ph = 0; ph < P; ph++) { let sc = 0; for (let x = ph; x < F; x += P) sc += o2[Math.round(x)] || 0; if (sc > best) { best = sc; bph = ph; } }
+    return [best, bph]; };
+  const P0 = 60 / bpm / hs; let bp = P0, bph = 0, bsc = -1;
+  for (let k = -60; k <= 60; k++) { const P = P0 * (1 + k * .0001), [sc, ph] = comb(P);
+    if (sc > bsc) { bsc = sc; bp = P; bph = ph; } }
+  const period = bp * hs; let first = t0 + bph * hs; first -= Math.floor(first / period) * period;
+  return { bpm: 60 / period, first };
+}
+
+const ownBtn = document.getElementById('own'), ownText = document.getElementById('ownText'), ownFile = document.getElementById('ownFile');
+const dropbox = document.getElementById('dropbox'), dzText = document.getElementById('dzText');
+let dzTimer = null;
+function setDz(msg, hold = false) {                 // a short status in the box, then back to the invitation
+  clearTimeout(dzTimer); dzText.textContent = msg;
+  if (!hold) dzTimer = setTimeout(() => { dzText.textContent = document.body.classList.contains('dragging') ? 'drop it on the tape' : 'drag audio files here'; }, 2600);
+}
+function setOwn(song) {
+  ownSong = song;
+  labelMats[0].map.dispose();
+  labelMats[0].map = labelTexture(song ? { letter: 'A', title: song.title, note: Math.round(song.bpm * 2) + ' bpm · your tape' } : LABELS[0]);
+  labelMats[0].needsUpdate = true;
+  ownBtn.hidden = !song;
+  if (st.side === 0) { ui.cSide.textContent = song ? 'your tape' : 'side a'; ui.cName.textContent = curSong().name; }
+}
+async function loadOwn(file) {
+  if (!file) return;
+  if (!/^(audio|video)\//.test(file.type) && !/\.(mp3|m4a|aac|wav|aiff?|ogg|oga|opus|flac|mp4|m4v|mov|webm)$/i.test(file.name)) {
+    setDz("that one isn't a song or a video"); return; }
+  setDz('listening for the beat…');
+  deck.ensure(); if (!deck.ctx) { setDz("this browser can't play that"); return; }
+  let buf = null; try { buf = await deck.ctx.decodeAudioData(await file.arrayBuffer()); } catch (e) {}
+  if (!buf) { setDz("couldn't find any sound in that file"); return; }
+  await new Promise(r => setTimeout(r, 30));
+  const { bpm, first } = analyzeBeat(buf); setDz('drag audio files here');
+  const title = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'your song';
+  setOwn({ name: title.toLowerCase(), title, bpm: bpm / 2, choreo: poseRB, buffer: buf, first });
+  if (st.side !== 0) chooseSide(0);
+  if (st.mode !== 'idle') { st.autoplay = true; stop(); }
+  else if (REC || (navigator.userActivation ? navigator.userActivation.hasBeenActive : true)) play();
+}
+dropbox.addEventListener('click', e => { e.stopPropagation(); deck.ensure(); ownFile.click(); });
+dropbox.addEventListener('pointerup', e => e.stopPropagation());
+ownBtn.addEventListener('pointerup', e => e.stopPropagation());
+ownBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (ownSong) { const was = st.mode !== 'idle'; setOwn(null); if (was) { st.autoplay = true; stop(); } return; }
+});
+ownFile.addEventListener('change', () => { loadOwn(ownFile.files[0]); ownFile.value = ''; });
+let dragDepth = 0;
+addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); clearTimeout(dzTimer); dzText.textContent = 'drop it on the tape'; } });
+addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { document.body.classList.remove('dragging'); dzText.textContent = 'drag audio files here'; } });
+addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); dzText.textContent = 'drag audio files here'; loadOwn(e.dataTransfer?.files?.[0]); });
+
+/* =========================================================================
+   camera framing
+   ========================================================================= */
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+function fitDistance(w, h) {
+  const t = Math.tan(camera.fov * D2R / 2);
+  return Math.max(h / 2 / t, w / 2 / (t * camera.aspect));
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* =========================================================================
+   immersion: the cassette, its tape and the shadows fade; the dancers and the horizon stay
+   ========================================================================= */
+const cassMats = new Set([packMat, packEdgeMat]); cass.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => cassMats.add(m)); });
+for (const m of cassMats) { m.userData.baseOpacity = m.opacity; m.userData.wasTransparent = m.transparent; }
+let worldFaded = false;
+function setWorldFade(imm) {
+  const on = imm > .002;
+  if (on !== worldFaded) {                      // only switch materials to transparent while it matters
+    worldFaded = on;
+    for (const m of cassMats) { m.transparent = on || m.userData.wasTransparent; m.needsUpdate = true; }
+  }
+  const a = 1 - smooth(imm * 1.15);
+  for (const m of cassMats) m.opacity = (m.userData.baseOpacity ?? 1) * a;
+  cass.visible = a > .003;
+  wall.material.opacity = .09 * (1 - smooth(imm * 3.5));   // the shadows go first, so no ghost copies trail the dancers
+}
+
+/* =========================================================================
+   main loop
+   ========================================================================= */
+const clock = new THREE.Clock();
+const tmpV = new THREE.Vector3(), inv = new THREE.Matrix4(), zAxis = new THREE.Vector3();
+let elapsed = 0;
+
+function toWorld(p2, M) { tmpV.set(p2[0], p2[1], 0).applyMatrix4(M); return [tmpV.x, tmpV.y, tmpV.z]; }
+
+function frame() {
+  const dt = REC ? REC.dt : Math.min(clock.getDelta(), 0.12); elapsed += dt; st.t += dt; if (REC) REC.t += dt;
+
+  // ---- state machine ----------------------------------------------------
+  let prevReveal = st.reveal;
+  if (st.mode === 'opening') {
+    st.open = easeIO(st.t / 1.5);
+    st.reveal = easeIO((st.t - 2.4) / 3.8);
+    if (st.t > 6.25) { st.mode = 'playing'; setHint('tap anywhere to rewind', true); setTimeout(() => st.mode === 'playing' && setHint('tap anywhere to rewind', false), 3200); }
+  } else if (st.mode === 'playing') {
+    st.open = 1; st.reveal = 1;
+    // once the dance has settled, everything else melts away and the loop has the stage
+    const want = st.t > 8.15 ? 1 : 0; st.immerse += (want - st.immerse) * (1 - Math.exp(-dt * .9));
+    if (st.immerse > .3 && !REC) document.body.classList.add('immersed');
+  } else if (st.mode === 'returning') {
+    st.immerse = st.immFrom * (1 - easeIO(st.t / 2.2));
+    if (st.t > 2.2) { st.immerse = 0; st.mode = 'closing'; st.t = 0; st.openFrom = st.open; st.revealFrom = st.reveal; }
+  }
+  else if (st.mode === 'closing') {
+    st.reveal = st.revealFrom * (1 - easeIO(st.t / 1.4));
+    st.open = st.t < 1.2 ? st.openFrom : st.openFrom * (1 - easeIO((st.t - 1.2) / 1.5));
+    if (st.t > 2.75) {
+      st.mode = 'idle'; st.open = 0; st.reveal = 0; st.played = 0; deck.eject();
+      if (st.pendingSide != null) { st.side = st.pendingSide; st.pendingSide = null; }
+    }
+  }
+  if (st.mode === 'idle' && st.autoplay && Math.abs(st.sideAnim - st.side) < 0.01) { st.autoplay = false; play(); }
+  st.sideAnim += (st.side - st.sideAnim) * (1 - Math.exp(-dt * 4.5));
+  if (Math.abs(st.side - st.sideAnim) < 0.001) st.sideAnim = st.side;
+
+  // ---- cassette pose ----------------------------------------------------
+  const o = st.open, flt = Math.sin(elapsed * 0.9);
+  const sideRot = st.sideAnim * Math.PI;
+  cass.position.set(0, lerp(0.35 + 0.12 * flt, OPEN_Y, o), 0);
+  cass.scale.setScalar(lerp(1, OPEN_SCALE, o));
+  cass.rotation.set(lerp(-0.2 + 0.03 * Math.sin(elapsed * .6), -0.1, o), lerp(0.62 + 0.07 * Math.sin(elapsed * .4), 0, o) + sideRot, lerp(0.05, Math.PI, o));
+  st.hoverAnim += ((st.mode === 'idle' ? st.hover : 0) - st.hoverAnim) * (1 - Math.exp(-dt * 8));
+  body.position.y = 0.15 * st.hoverAnim; body.scale.setScalar(1 + 0.02 * st.hoverAnim);
+  cass.updateMatrixWorld(true);
+  setWorldFade(st.immerse);
+
+  // ---- camera ----------------------------------------------------------
+  st.smx += (st.mx - st.smx) * (1 - Math.exp(-dt * 3)); st.smy += (st.my - st.smy) * (1 - Math.exp(-dt * 3));
+  const dIdle = fitDistance(13.5, 11), dOpen = fitDistance(10.5, 11.6);
+  camLook.set(0, lerp(-0.35, GROUND + 2.05, o), 0);   // idle: the cassette sits a little high, clear of the drop box
+  camPos.set(st.smx * lerp(1.4, .6, o), lerp(1.6, 1.25, o) - st.smy * lerp(.8, .3, o), lerp(dIdle, dOpen, o));
+  const camSecs = st.mode === 'idle' ? 0 : deck.seconds(), camBeat = camSecs * (deck.bpm || curSong().bpm) / 60;
+  // angle (deg), height, distance — one framing per 16-beat phrase, eased in over the first ~5 beats
+  const SHOTS = [[0, 0, 1], [-26, -.25, .92], [22, .55, 1.02], [-10, -.4, .88], [32, .2, .96]];
+  const pi = Math.floor(camBeat / 16), pu = camBeat / 16 - pi, cu = easeIO(pu / .34);
+  const from = SHOTS[pi === 0 ? 0 : 1 + (pi - 1) % 4], to = SHOTS[1 + pi % 4];
+  const shot = [0, 1, 2].map(i => lerp(from[i], to[i], cu));
+  const orbit = o * (shot[0] + 2.5 * Math.sin(TAU * camBeat / 16)) * D2R;
+  camPos.z *= lerp(1, shot[2], o);
+  { const x = camPos.x, z = camPos.z; camPos.x = x * Math.cos(orbit) + z * Math.sin(orbit); camPos.z = -x * Math.sin(orbit) + z * Math.cos(orbit); }
+  camPos.y += o * shot[1];
+  camPos.y += camLook.y;
+  // immersed: a flat, still, straight-on view of the dancers (like the reference), following them gently
+  const im = smooth(st.immerse);
+  if (im > 0) {
+    const k = 1 - Math.exp(-dt * 1.2); st.fx += (st.focus[0] - st.fx) * k; st.fz += (st.focus[2] - st.fz) * k;
+    const dImm = fitDistance(10, 8.8), lx = st.fx * .7, lz = st.fz * .5, ly = GROUND + 2.75;
+    camLook.lerp(tmpV.set(lx, ly, lz), im);
+    camPos.lerp(tmpV.set(lx + st.smx * .25, ly + .1 - st.smy * .15, lz + dImm), im);
+  } else { st.fx = st.focus[0]; st.fz = st.focus[2]; }
+  camera.position.copy(camPos); camera.lookAt(camLook);
+
+  // ---- tape & reels -----------------------------------------------------
+  const song = curSong();
+  const v = 1.5;                                      // cm / s of tape travel while playing
+  const Rs = Math.sqrt(Math.max(1.4 * 1.4, PACK_FULL * PACK_FULL - 0.004 * (st.played + st.reveal * st.lastLD)));
+  const Rt = Math.sqrt(PACK_EMPTY * PACK_EMPTY + 0.004 * st.played);
+  if (st.mode === 'playing') { st.played += v * dt; st.phase += v * dt; st.angS += v * dt / Rs; st.angT += v * dt / Rt; }
+  const pulled = (st.reveal - prevReveal) * st.lastLD;
+  st.angS += pulled / Rs; st.phase += pulled;
+  if (st.mode === 'closing') st.angT -= 4 * dt * (st.t < 1.4 ? 1 : 0);
+  if (st.mode === 'idle') { st.angS += 0.05 * dt; st.angT += 0.05 * dt; }
+  setPack(reels[0], Rs); setPack(reels[1], Rt);
+  reels[0].g.rotation.z = st.angS; reels[1].g.rotation.z = st.angT;
+
+  const M = body.matrixWorld; inv.copy(M).invert();
+  zAxis.set(0, 0, 1).transformDirection(M);
+  const sup = internalSupply(Rs).map(p => toWorld(p, M));
+  const tak = internalTakeup(Rt).map(p => toWorld(p, M));
+  const A = sup[sup.length - 1], B = tak[0];
+
+  let D = [], LD = 0;
+  if (st.reveal > 0.0005) {
+    // choreography, stepped at 12 fps like hand-drawn frames
+    const secs = deck.seconds(), fstep = secs;     // continuous: no stepped frames
+    const beat = window.__beat != null ? window.__beat : fstep * (deck.bpm || song.bpm) / 60;
+    const perf = perform(song, beat); ribbon.grain = Math.floor(secs * 12) * .618 % 1;
+    const N1 = perf.map(F => fk(F.p, STYLES[F.style]));
+    const E1 = toWorld([-3.35, -H / 2 - 0.55], M), E2 = toWorld([3.35, -H / 2 - 0.55], M);
+    const fw = [camLook.x - camPos.x, 0, camLook.z - camPos.z], Rc = n3([-fw[2], 0, fw[0]]);
+    const dir = Math.sign(d3(s3(E2, E1), Rc)) || 1;
+    const figs = perf.map(({ p, props, tilt, style, reach }, i) => {
+      const N = reach ? fk(p, STYLES[style], reach(N1)) : N1[i];
+      return { N, style, props, tilt: tilt || 0, sgn: i === 0 ? -1 : 1, x: d3(N.pel, Rc) * dir };
+    }).sort((a, b) => a.x - b.x);
+    st.focus = figs.reduce((m, F) => add3(m, F.N.pel, 1 / figs.length), [0, 0, 0]);
+    figs.forEach((F, i) => { figs[i] = figPath(F.N, F.style, F.props, Rc, F.tilt, dir, F.sgn); });
+    D = blurCh(blurCh(relax(resample(buildDrawing(A, E1, E2, B, figs, st.immerse, elapsed, Rc, dir), 0.04), 3), 3, 9, 3), 4, 6, 3);   // slow, gentle twists
+    LD = (D.length - 1) * 0.04; st.lastLD = LD;
+  }
+  // reveal: drawn part + a free strand back to the take-up guide
+  let pts = sup.slice(0, -1);
+  let tip = A;
+  if (D.length) {
+    const ti = st.reveal * (D.length - 1), i0 = Math.floor(ti), fr = ti - i0;
+    for (let i = 0; i <= i0; i++) pts.push(D[i]);
+    if (i0 < D.length - 1) { const a = D[i0], b = D[i0 + 1]; tip = [lerp(a[0], b[0], fr), lerp(a[1], b[1], fr), lerp(a[2], b[2], fr)]; pts.push(tip); }
+    else tip = D[D.length - 1];
+  } else pts.push(A);
+  const E2 = toWorld([3.35, -H / 2 - 0.55], M);
+  const k = smooth(st.reveal / 0.08), mid = [(tip[0] + B[0]) / 2, (tip[1] + B[1]) / 2, (tip[2] + B[2]) / 2];
+  const via = [lerp(mid[0], E2[0], k), lerp(mid[1], E2[1], k), lerp(mid[2], E2[2], k)];
+  const sl = Math.hypot(B[0] - tip[0], B[1] - tip[1], B[2] - tip[2]);
+  if (sl > 0.02 && st.reveal < 0.9995) {
+    const n = Math.max(3, Math.ceil((sl + 2 * k) / 0.06));
+    for (let i = 1; i < n; i++) { const t = i / n, u = 1 - t; pts.push([0, 1, 2].map(c => u * u * tip[c] + 2 * u * t * via[c] + t * t * B[c])); }
+  }
+  pts.push(...tak);
+
+  // immersion: the tape lets go of the cassette. each loose end slides back out of the shell, down to
+  // the floor and away along it, off the edge of the frame — leaving only the horizon and the dancers.
+  // (on the way back it runs the same path in reverse and threads itself into the cassette again.)
+  const kc = smooth(clamp((st.immerse - .04) / .8));
+  if (kc > 0 && D.length) {
+    const core = p => (p[5] || 0) > .5;
+    const i0 = pts.findIndex(core), i1 = pts.length - 1 - [...pts].reverse().findIndex(core);
+    if (i0 > 0 && i1 >= i0) {
+      const cut = (P, frac) => {                // drop `frac` of P's length from its start
+        const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]));
+        const at = frac * L[L.length - 1]; let j = 1; while (j < P.length - 1 && L[j] < at) j++;
+        const u = clamp((at - L[j - 1]) / ((L[j] - L[j - 1]) || 1)), a = P[j - 1], b = P[j];
+        return [a.map((v, c) => lerp(v, b[c] ?? v, u)), ...P.slice(j)];
+      };
+      const head = cut(pts.slice(0, i0 + 1), kc), tail = cut(pts.slice(i1).reverse(), kc).reverse();
+      pts = [...head, ...pts.slice(i0 + 1, i1), ...tail];
+    }
+  }
+  const mask = pts.map(p => { tmpV.set(p[0], p[1], p[2]).applyMatrix4(inv); return smooth((-H / 2 + 0.05 - tmpV.y) / 0.8); });
+  ribbon.update(pts, mask, zAxis, st.phase, camPos);
+
+  // ---- hud --------------------------------------------------------------
+  const secs = st.mode === 'idle' ? 0 : deck.seconds();
+  ui.cTime.textContent = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
+  ui.cFrame.textContent = String(Math.floor(secs * 12)).padStart(4, '0');
+
+  renderer.render(scene, camera);
+  if (REC) recUI(dt); else requestAnimationFrame(frame);
+}
+// recording: the css fades, re-created per frame (ui melts away with the world; the drop box hides while it plays)
+let recDz = 1;
+function recUI(dt) {
+  const ui0 = 1 - smooth((st.immerse - .3) / .55);
+  for (const el of document.querySelectorAll('.ui:not(#dropbox):not(#hint), #mute')) el.style.opacity = ui0;
+  recDz += ((document.body.classList.contains('playing') ? 0 : 1) - recDz) * (1 - Math.exp(-dt * 6));
+  dropbox.style.opacity = recDz; ui.hint.style.opacity = 0;
+}
+if (REC) { window.__rec = REC; window.__advance = (n = 1) => { for (let i = 0; i < n; i++) frame(); }; window.__loadOwn = loadOwn; window.__stop = stop; }
+else requestAnimationFrame(frame);
+window.__st = st; window.__deck = deck;
+</script>
+</body>
+</html>
