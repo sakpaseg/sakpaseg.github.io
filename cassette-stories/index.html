@@ -67,7 +67,7 @@
   #dzSub{ display:block; margin-top:5px; font-size:10.5px; letter-spacing:.04em; text-transform:none; font-style:italic; color:var(--mute); }
   #dropbox:hover, #dropbox:focus-visible{ background:rgba(255,251,242,.4); border-color:rgba(168,64,28,.6); }
   body.dragging #dropbox{ background:rgba(255,251,242,.55); border-color:var(--rust); border-style:solid; transform:translateX(-50%) scale(1.06); }
-  body.playing #dropbox{ opacity:0; pointer-events:none; }
+  body.busy #dropbox{ opacity:0; pointer-events:none; }   /* away from the tap until the cassette is home again */
   /* recording mode: every fade is driven frame by frame from script, so nothing runs on the wall clock */
   /* story recording: keep everything inside instagram's safe area (its header and reply bar cover the edges) */
   html.story #brand{ top:118px; } html.story #dropbox{ bottom:196px; } html.story #counter, html.story #mute, html.story #own{ bottom:150px; }
@@ -1188,7 +1188,7 @@ function play() {
   deck.ensure(); deck.insert();
   st.mode = 'opening'; st.t = 0; st.played = 0;
   deck.start(curSong(), 2.7);
-  document.body.classList.add('playing');
+  document.body.classList.add('playing', 'busy');
   setHint('', false);
 }
 function stop() {
@@ -1388,7 +1388,7 @@ function frame() {
     st.reveal = st.revealFrom * (1 - easeIO(st.t / 1.4));
     st.open = st.t < 1.2 ? st.openFrom : st.openFrom * (1 - easeIO((st.t - 1.2) / 1.5));
     if (st.t > 2.75) {
-      st.mode = 'idle'; st.open = 0; st.reveal = 0; st.played = 0; deck.eject();
+      st.mode = 'idle'; st.open = 0; st.reveal = 0; st.played = 0; deck.eject(); document.body.classList.remove('busy');
       if (st.pendingSide != null) { st.side = st.pendingSide; st.pendingSide = null; }
     }
   }
@@ -1524,7 +1524,7 @@ let recDz = 1;
 function recUI(dt) {
   const ui0 = 1 - smooth((st.immerse - .3) / .55);
   for (const el of document.querySelectorAll('.ui:not(#dropbox):not(#hint), #mute')) el.style.opacity = ui0;
-  recDz += ((document.body.classList.contains('playing') ? 0 : 1) - recDz) * (1 - Math.exp(-dt * 6));
+  recDz += ((document.body.classList.contains('busy') ? 0 : 1) - recDz) * (1 - Math.exp(-dt * 6));
   dropbox.style.opacity = recDz; ui.hint.style.opacity = 0;
 }
 if (REC) { window.__rec = REC; window.__advance = (n = 1) => { for (let i = 0; i < n; i++) frame(); }; window.__loadOwn = loadOwn; window.__stop = stop; }
